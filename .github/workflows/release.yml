@@ -21,9 +21,54 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - name: Install Android build tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Prepare Android SDK and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # GitHub-hosted Ubuntu already provides a modern Android SDK.
+          # Avoid setup-android@v3, which requests the retired "tools" package.
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          if [[ ! -d "$SDK" ]]; then
+            echo "::error::Android SDK directory not found: $SDK"
+            exit 1
+          fi
+          export ANDROID_HOME="$SDK"
+          export ANDROID_SDK_ROOT="$SDK"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$SDK" "$SDK" >> "$GITHUB_ENV"
+
+          packages=()
+          if [[ ! -f "$SDK/platforms/android-35/android.jar" ]]; then
+            packages+=("platforms;android-35")
+          fi
+          if [[ ! -x "$SDK/build-tools/35.0.0/aapt2" ||
+                ! -x "$SDK/build-tools/35.0.0/apksigner" ||
+                ! -x "$SDK/build-tools/35.0.0/zipalign" ]]; then
+            packages+=("build-tools;35.0.0")
+          fi
+
+          if (( ${#packages[@]} > 0 )); then
+            SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+            if [[ ! -x "$SDKMANAGER" ]]; then
+              SDKMANAGER="$(command -v sdkmanager || true)"
+            fi
+            if [[ -z "$SDKMANAGER" || ! -x "$SDKMANAGER" ]]; then
+              echo "::error::The Android SDK command-line tools are unavailable."
+              exit 1
+            fi
+            # Accept SDK licenses as in the original CI setup, without treating
+            # yes exiting on SIGPIPE as a failure; retain sdkmanager's status.
+            (set +o pipefail; yes 2>/dev/null | "$SDKMANAGER" --sdk_root="$SDK" --licenses)
+            "$SDKMANAGER" --sdk_root="$SDK" --install "${packages[@]}"
+          else
+            echo "Using the preinstalled Android 35 SDK and Build Tools 35.0.0."
+          fi
+
+          test -f "$SDK/platforms/android-35/android.jar"
+          test -x "$SDK/build-tools/35.0.0/aapt2"
+          test -x "$SDK/build-tools/35.0.0/apksigner"
+          test -x "$SDK/build-tools/35.0.0/zipalign"
+          echo "Android SDK ready: $SDK"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
