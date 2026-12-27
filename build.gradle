@@ -1,0 +1,65 @@
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+
+// Keep the original application ID and signing identity compatible with existing local data.
+def releaseEnv = ['NLDY_KEYSTORE', 'NLDY_STORE_PASSWORD', 'NLDY_KEY_ALIAS', 'NLDY_KEY_PASSWORD']
+def configured = releaseEnv.every { System.getenv(it) }
+if (releaseEnv.any { System.getenv(it) } && !configured) {
+    throw new GradleException('Release signing: NLDY_KEYSTORE, NLDY_STORE_PASSWORD, NLDY_KEY_ALIAS and NLDY_KEY_PASSWORD must all be set.')
+}
+if (System.getenv('NLDY_REQUIRE_RELEASE_SIGNING') == 'true' && !configured) {
+    throw new GradleException('Release publishing requires a persistent signing key. Configure the repository secrets.')
+}
+
+android {
+    namespace 'ink.pengfei.douyin'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        applicationId 'ink.pengfei.douyin'
+        minSdk 23
+        targetSdk 34
+        versionCode = (System.getenv('NLDY_VERSION_CODE') ?: '2006').toInteger()
+        versionName = System.getenv('NLDY_VERSION_NAME') ?: '2.0.6'
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            res.srcDirs = ['res']
+        }
+    }
+    signingConfigs {
+        if (configured) {
+            release {
+                storeFile file(System.getenv('NLDY_KEYSTORE'))
+                storePassword System.getenv('NLDY_STORE_PASSWORD')
+                keyAlias System.getenv('NLDY_KEY_ALIAS')
+                keyPassword System.getenv('NLDY_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            debuggable false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Local / CI verification only: use the Android debug key if no release credentials exist.
+            // Tag releases are prevented from using this fallback by NLDY_REQUIRE_RELEASE_SIGNING.
+            signingConfig = configured ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    implementation files('libs/zxing-core-3.5.3.jar')
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
+}

@@ -1,0 +1,26 @@
+"""Static migration checks. Full APK compilation and signing are done by the CI build."""
+from pathlib import Path
+import re
+import xml.etree.ElementTree as ET
+root = Path(__file__).resolve().parents[1]
+ns = '{http://schemas.android.com/apk/res/android}'
+manifest = ET.parse(root / 'AndroidManifest.xml').getroot()
+app = manifest.find('application')
+activities = app.findall('activity')
+assert activities and all(a.get(ns + 'screenOrientation') == 'portrait' for a in activities)
+assert app.get(ns + 'label') == '@string/app_name'
+assert not any('LEANBACK' in (c.get(ns + 'name') or '') for c in manifest.iter('category'))
+assert not any(p.get(ns + 'name') == 'android.permission.REQUEST_INSTALL_PACKAGES' for p in manifest.findall('uses-permission'))
+assert ET.parse(root / 'res/values/strings.xml').find("./string[@name='app_name']").text == 'NLdy'
+for xml in (root / 'res').rglob('*.xml'):
+    ET.parse(xml)
+java = list((root / 'src').rglob('*.java'))
+for f in java:
+    s = f.read_text(encoding='utf-8')
+    assert not re.search(r'KEYCODE_DPAD_|KEYCODE_BUTTON_B|ShareHub|ShareActivity|UpdateManager|UpdateChecker|update_prefs|enforceLandscape|sensorLandscape', s), f
+assert not list((root / 'src').rglob('update/*.java'))
+gradle = (root / 'build.gradle').read_text()
+assert "minifyEnabled true" in gradle and "shrinkResources true" in gradle
+assert "android.enableR8.fullMode=true" in (root / 'gradle.properties').read_text()
+assert (root / '.github/workflows/release.yml').is_file()
+print(f'PASS: {len(activities)} portrait activities; {len(java)} Java sources; NLdy branding, removed TV remote and update references, R8 release config.')

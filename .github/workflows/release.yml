@@ -1,0 +1,98 @@
+name: NLdy Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NLDY_REQUIRE_RELEASE_SIGNING: ${{ startsWith(github.ref, 'refs/tags/v') && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Verify source migration
+        run: |
+          python3 tools/check_project.py
+          java tools/ParseJava.java src
+      - name: Prepare persistent signing key (tag releases)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NLDY_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.NLDY_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NLDY_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NLDY_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Configure the four NLdy release signing secrets before publishing a tag."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nldy-release.jks"
+          {
+            echo "NLDY_KEYSTORE=$RUNNER_TEMP/nldy-release.jks"
+          } >> "$GITHUB_ENV"
+      - name: Build optimized Release APK
+        env:
+          NLDY_STORE_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.NLDY_STORE_PASSWORD || '' }}
+          NLDY_KEY_ALIAS: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.NLDY_KEY_ALIAS || '' }}
+          NLDY_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.NLDY_KEY_PASSWORD || '' }}
+        run: sh build.sh
+      - name: Verify version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test -f "build/distributions/NLdy-${GITHUB_REF_NAME#v}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NLdy-release-apk
+          path: build/distributions/NLdy-*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NLdy-release-mapping
+          path: build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+      - name: Clean signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/nldy-release.jks"
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: NLdy-release-apk
+          path: dist
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          APK="dist/NLdy-${GITHUB_REF_NAME#v}.apk"
+          test -f "$APK"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$APK" --verify-tag --title "NLdy ${GITHUB_REF_NAME#v}" --generate-notes
+          fi
