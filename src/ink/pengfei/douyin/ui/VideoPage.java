@@ -63,6 +63,8 @@ public class VideoPage extends FrameLayout {
     public interface Actions {
         void onLike();
         default void onFollow() {}
+        default void onUserSeek() {}
+        default void onVideoColors(int bottom, boolean lightTop) {}
         void onCollect();
         void onComments();
         void onShare();
@@ -161,6 +163,14 @@ public class VideoPage extends FrameLayout {
     private final LinearLayout bottomText;
 
     private final SeekLine seek;
+    private final TextView gestureHud;
+    private boolean clearScreen;
+    private boolean temporarySpeed;
+    private ExoPlayer dragPlayer;
+    private long dragGeneration, dragDuration;
+    private boolean dragResume;
+    private long lastColorSample;
+    private boolean colorSamplePending;
     private final View errorBox;
     private final DanmakuView danmaku;
     private final List<DouyinApi.DanmakuEntry> timelineDanmaku = new ArrayList<>();
@@ -497,7 +507,7 @@ public class VideoPage extends FrameLayout {
 
         bottomText = Ui.column(c);
         bottomText.setClipChildren(false);
-        Ui.padding(bottomText, 12, 12, 82, 16);
+        Ui.padding(bottomText, 12, 12, 82, 36);
 
         LinearLayout authorRow = Ui.row(c);
         authorRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -573,12 +583,30 @@ public class VideoPage extends FrameLayout {
 
         LayoutParams railLp = new LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
         railLp.rightMargin = Ui.dp(c, 8);
-        railLp.bottomMargin = Ui.dp(c, 18);
+        railLp.bottomMargin = Ui.dp(c, 36);
         addView(rightRail, railLp);
 
         seek = new SeekLine(c);
         seek.setEdgeToEdge(true);
-        addView(seek, new LayoutParams(-1, Ui.dp(c, 3), Gravity.BOTTOM));
+        addView(seek, new LayoutParams(-1, Ui.dp(c, 36), Gravity.BOTTOM));
+        gestureHud = Ui.text(c, "", 14, Color.WHITE, true);
+        gestureHud.setGravity(Gravity.CENTER);
+        gestureHud.setPadding(Ui.dp(c, 14), Ui.dp(c, 8), Ui.dp(c, 14), Ui.dp(c, 8));
+        gestureHud.setBackground(Ui.pill(c, 0xB8000000));
+        gestureHud.setVisibility(GONE);
+        LayoutParams hudLp = new LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        hudLp.bottomMargin = Ui.dp(c, 62);
+        addView(gestureHud, hudLp);
+        seek.setDragListener(new SeekLine.DragListener() {
+            @Override public boolean onStart() { return beginSeekDrag(); }
+            @Override public void onPreview(int progress) {
+                showGestureHud(fmt(PlaybackGesture.seekPosition(progress, 1000, dragDuration))
+                        + " / " + fmt(dragDuration));
+            }
+            @Override public void onFinish(int progress, boolean cancelled) {
+                finishSeekDrag(progress, cancelled);
+            }
+        });
 
         applyChromeVisibilityNow(false, false);
     }
@@ -832,11 +860,99 @@ public class VideoPage extends FrameLayout {
     private void applySpeed() {
         if (player == null) return;
         try {
-            player.setPlaybackSpeed(SPEEDS[speedIndex()]);
+            player.setPlaybackSpeed(temporarySpeed ? 2f : SPEEDS[speedIndex()]);
         } catch (Exception ignored) {}
     }
 
+    private void showGestureHud(String label) {
+        gestureHud.setText(label);
+        gestureHud.setVisibility(VISIBLE);
+    }
+
+    /** 临时倍速不修改用户保存的倍速。仅在当前视频有播放意图时生效。 */
+    public boolean beginTemporarySpeed() {
+        if (player == null || !wantPlay || standbyMode || released || failed || dragPlayer != null) return false;
+        try {
+            player.setPlaybackSpeed(2f);
+            temporarySpeed = true;
+            showGestureHud("2× 倍速播放");
+            return true;
+        } catch (Exception ignored) { return false; }
+    }
+
+    public void endTemporarySpeed() {
+        if (!temporarySpeed) return;
+        temporarySpeed = false;
+        applySpeed();
+        gestureHud.setVisibility(GONE);
+    }
+
+    private boolean beginSeekDrag() {
+        if (!isPrepared() || standbyMode || failed || dragPlayer != null
+                || !player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+                || !player.isCurrentMediaItemSeekable()) return false;
+        long dur = duration();
+        if (dur <= 0 || dur == C.TIME_UNSET) return false;
+        endTemporarySpeed();
+        dragPlayer = player;
+        dragGeneration = itemGeneration;
+        dragDuration = dur;
+        dragResume = wantPlay && player.getPlayWhenReady();
+        try {
+            if (dragResume) player.setPlayWhenReady(false);
+        } catch (Exception ignored) {
+            dragPlayer = null;
+            return false;
+        }
+        handler.removeCallbacks(hideChromeTask);
+        return true;
+    }
+
+    private void finishSeekDrag(int progress, boolean cancelled) {
+        ExoPlayer target = dragPlayer;
+        boolean resume = dragResume;
+        long dur = dragDuration;
+        dragPlayer = null;
+        gestureHud.setVisibility(GONE);
+        if (target == null || player != target || dragGeneration != itemGeneration || released || standbyMode) return;
+        try {
+            if (!cancelled && target.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) {
+                long pos = PlaybackGesture.seekPosition(progress, 1000, dur);
+                long old = Math.max(0, target.getCurrentPosition());
+                target.seekTo(pos);
+                if (actions != null) actions.onUserSeek();
+                lastTickSec = -1;
+                onDanmakuUserSeek(pos, pos - old);
+                updateProgress(pos, dur);
+            }
+            if (resume && wantPlay) {
+                target.setPlayWhenReady(true);
+                startTicker();
+            }
+        } catch (Exception ignored) {
+            if (resume && wantPlay) {
+                try { target.setPlayWhenReady(true); startTicker(); } catch (Exception ignoredAgain) {}
+            }
+        }
+        resetChromeTimeout();
+    }
+
+    private void cancelPlaybackGestures() {
+        endTemporarySpeed();
+        dragPlayer = null; // releasing/switching must not resume the old player
+        seek.cancelDrag();
+        gestureHud.setVisibility(GONE);
+    }
+
+    public void setClearScreen(boolean clear) {
+        if (clearScreen == clear) return;
+        clearScreen = clear;
+        if (clear) hideChromeImmediately(false);
+    }
+
     public synchronized void setAweme(Aweme a, boolean autoPlay) {
+        cancelPlaybackGestures();
+        lastColorSample = 0;
         if (a != null) App.get().api().applyKnownInteractions(a);
         boolean sameItem = item != null && a != null && item.id.equals(a.id);
         item = a;
@@ -1041,7 +1157,7 @@ public class VideoPage extends FrameLayout {
             attachVideoSurface(exo);
             exo.setVolume(standbyMode ? 0f : 1f);
             exo.setRepeatMode(App.get().store().autoNext() ? Player.REPEAT_MODE_OFF : Player.REPEAT_MODE_ONE);
-            exo.setPlaybackSpeed(SPEEDS[speedIndex()]);
+            exo.setPlaybackSpeed(temporarySpeed ? 2f : SPEEDS[speedIndex()]);
             exo.addAnalyticsListener(new AnalyticsListener() {
                 @Override public void onVideoDecoderInitialized(EventTime eventTime, String decoderName,
                                                                 long initializedTimestampMs,
@@ -1385,6 +1501,7 @@ public class VideoPage extends FrameLayout {
     }
 
     @Override protected void onDetachedFromWindow() {
+        cancelPlaybackGestures();
         super.onDetachedFromWindow();
         stopTicker();
     }
@@ -1723,6 +1840,7 @@ public class VideoPage extends FrameLayout {
     }
 
     private void pause(boolean silent) {
+        cancelPlaybackGestures();
         wantPlay = false;
         userPaused = !silent;
         stopTicker();
@@ -1816,7 +1934,7 @@ public class VideoPage extends FrameLayout {
             }
         }
         if (rightRail != null) {
-            rightRail.setDescendantFocusability(focusable
+            rightRail.setDescendantFocusability(focusable && !clearScreen
                     ? FOCUS_AFTER_DESCENDANTS : FOCUS_BLOCK_DESCENDANTS);
         }
     }
@@ -1836,12 +1954,11 @@ public class VideoPage extends FrameLayout {
         chromeVisible = visible;
         if (!visible) infoPreviewVisible = false;
         setControlsFocusable(visible);
-        float a = visible ? 1f : 0f;
-        int vis = visible ? VISIBLE : INVISIBLE;
         for (View v : new View[]{bottomGrad, rightGrad, bottomText, rightRail, centerControls}) {
             v.animate().cancel();
-            v.setAlpha(a);
-            v.setVisibility(vis);
+            boolean show = visible && (!clearScreen || v == centerControls);
+            v.setAlpha(show ? 1f : 0f);
+            v.setVisibility(show ? VISIBLE : INVISIBLE);
         }
         paintCenterToggle();
         if (notifyHost && actions != null) actions.onChromeVisibilityChanged(visible);
@@ -1849,7 +1966,7 @@ public class VideoPage extends FrameLayout {
 
     /** 切到新视频时默认自动展示几秒钟的抖音信息与右侧互动数据层（不遮挡画面中央、不影响滑动切换视频）。 */
     public void showInfoPreview() {
-        if (released || standbyMode || item == null) return;
+        if (released || standbyMode || item == null || clearScreen) return;
         if (chromeVisible) {
             resetChromeTimeout();
             return;
@@ -1917,6 +2034,7 @@ public class VideoPage extends FrameLayout {
         paintCenterToggle();
         for (View v : new View[]{bottomGrad, rightGrad, bottomText, rightRail}) {
             v.animate().cancel();
+            if (clearScreen) { v.setAlpha(0f); v.setVisibility(INVISIBLE); continue; }
             if (!hudAlreadyVisible) v.setAlpha(0f);
             v.setVisibility(VISIBLE);
             v.animate().alpha(1f).setDuration(160).setInterpolator(Ui.ease()).start();
@@ -2276,7 +2394,7 @@ public class VideoPage extends FrameLayout {
             coverView.animate().translationY(0f).alpha(1f).setDuration(150)
                     .setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start();
         }
-        if (bottomText != null && (infoPreviewVisible || chromeVisible)) {
+        if (!clearScreen && bottomText != null && (infoPreviewVisible || chromeVisible)) {
             bottomText.animate().cancel();
             bottomText.setVisibility(VISIBLE);
             bottomText.setTranslationY(shift * 0.35f);
@@ -2297,6 +2415,7 @@ public class VideoPage extends FrameLayout {
             handler.removeCallbacks(hideInfoPreviewTask);
             // 手机端保留互动栏，中央播放控制层仍可自动隐藏。
         }
+        sampleVideoColors();
         if (!firstFrameReported) {
             firstFrameReported = true;
             long firstFrameMs = SystemClock.elapsedRealtime() - attemptStarted;
@@ -2311,6 +2430,8 @@ public class VideoPage extends FrameLayout {
     }
 
     private void resetStateForInPlaceSwitch(Aweme a, List<String> newUrls, boolean showCover) {
+        cancelPlaybackGestures();
+        lastColorSample = 0;
         App.get().api().applyKnownInteractions(a);
         item = a;
         itemGeneration++;
@@ -2384,6 +2505,7 @@ public class VideoPage extends FrameLayout {
     }
 
     public synchronized void releasePlayer() {
+        cancelPlaybackGestures();
         stopTicker();
         queuedNextId = "";
         queuedNextAweme = null;
@@ -2416,12 +2538,81 @@ public class VideoPage extends FrameLayout {
         danmaku.clear();
     }
 
+    /** Tiny, throttled frame samples; SurfaceView remains in use on low-memory devices. */
+    private void sampleVideoColors() {
+        if (actions == null || standbyMode || released || !renderedFirstFrame || colorSamplePending) return;
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastColorSample < 2000L) return;
+        lastColorSample = now;
+        try {
+            if (textureView.getVisibility() == VISIBLE && textureView.isAvailable()) {
+                android.graphics.Bitmap b = textureView.getBitmap(16, 16);
+                if (b != null) { try { publishVideoColors(b); } finally { b.recycle(); } return; }
+            }
+            if (Build.VERSION.SDK_INT >= 24 && surfaceView.getVisibility() == VISIBLE
+                    && surfaceView.getHolder().getSurface().isValid()) {
+                final android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(16, 16,
+                        android.graphics.Bitmap.Config.ARGB_8888);
+                final long generation = itemGeneration;
+                final ExoPlayer source = player;
+                colorSamplePending = true;
+                try {
+                    android.view.PixelCopy.request(surfaceView, b, result -> {
+                        colorSamplePending = false;
+                        try {
+                            if (generation == itemGeneration && source == player && !released && !standbyMode) {
+                                if (result == android.view.PixelCopy.SUCCESS) publishVideoColors(b);
+                                else sampleCoverColors();
+                            }
+                        } catch (Exception ignored) { /* retain current safe color */ }
+                        finally { b.recycle(); }
+                    }, new Handler(Looper.getMainLooper()));
+                    return;
+                } catch (Exception e) {
+                    colorSamplePending = false;
+                    b.recycle();
+                }
+            }
+            sampleCoverColors();
+        } catch (Exception ignored) { /* secure/unsupported surfaces: retain safe default color */ }
+    }
+
+    private void sampleCoverColors() {
+        android.graphics.drawable.Drawable d = coverView.getDrawable();
+        if (d instanceof android.graphics.drawable.BitmapDrawable) {
+            android.graphics.Bitmap b = ((android.graphics.drawable.BitmapDrawable) d).getBitmap();
+            if (b != null && !b.isRecycled()) publishVideoColors(b);
+        }
+    }
+
+    private void publishVideoColors(android.graphics.Bitmap b) {
+        if (actions == null || b.getWidth() <= 0 || b.getHeight() <= 0) return;
+        int r = 0, g = 0, blue = 0, top = 0;
+        int count = 0;
+        for (int yi = 0; yi < 3; yi++) for (int xi = 0; xi < 8; xi++) {
+            int x = Math.min(b.getWidth() - 1, (int) ((xi + .5f) * b.getWidth() / 8));
+            int y = Math.min(b.getHeight() - 1, (int) ((.78f + yi * .09f) * b.getHeight()));
+            int c = b.getPixel(x, y);
+            r += Color.red(c); g += Color.green(c); blue += Color.blue(c);
+            int t = b.getPixel(x, Math.min(b.getHeight() - 1, (int) ((.03f + yi * .05f) * b.getHeight())));
+            top += (Color.red(t) * 299 + Color.green(t) * 587 + Color.blue(t) * 114) / 1000;
+            count++;
+        }
+        // Darken just enough to preserve white dock labels on bright frames.
+        int bottom = Color.rgb(r * 35 / (100 * count), g * 35 / (100 * count), blue * 35 / (100 * count));
+        View video = textureView.getVisibility() == VISIBLE ? textureView : surfaceView;
+        // Letterboxed/rotated frames generally leave the status area black.
+        boolean lightTop = rotationDegrees == 0 && video.getTop() <= Ui.dp(getContext(), 2)
+                && top / count > 160;
+        actions.onVideoColors(bottom, lightTop);
+    }
+
     private void updateProgress(long pos, long dur) {
         long cleanDur = dur == C.TIME_UNSET ? 0 : dur;
         if (cleanDur > 0) {
             seek.setProgress((int) Math.min(1000L, pos * 1000L / cleanDur));
         }
-        if (chromeVisible || infoPreviewVisible) {
+        if ((chromeVisible || infoPreviewVisible) && !seek.isDragging()) {
             long sec = Math.max(0L, pos / 1000L);
             if (sec != lastTickSec) {
                 lastTickSec = sec;
@@ -2463,6 +2654,7 @@ public class VideoPage extends FrameLayout {
                     }
                     long dur = player.getDuration();
                     updateProgress(pos, dur);
+                    sampleVideoColors();
                     handler.postDelayed(this, renderedFirstFrame ? 500 : 80);
                 } else if (wantPlay && !standbyMode && player.getPlayWhenReady()
                         && (st == Player.STATE_READY || st == Player.STATE_BUFFERING)) {

@@ -14,6 +14,7 @@ import android.widget.Toast;
 
 import ink.pengfei.douyin.model.Aweme;
 import ink.pengfei.douyin.ui.FeedView;
+import ink.pengfei.douyin.ui.VideoBars;
 import ink.pengfei.douyin.ui.Ui;
 import ink.pengfei.douyin.util.Async;
 import ink.pengfei.douyin.util.Store;
@@ -311,9 +312,20 @@ public class PlayerActivity extends Activity implements FeedView.Host {
 
     @Override
     public void onItemChanged(Aweme a) {
+        if (a != null) {
+            VideoBars.apply(this, Color.BLACK, false);
+            feed.setTopBarVisible(true, false);
+        } else {
+            Theme.applyWindow(this);
+            feed.setTopBarVisible(false, false);
+        }
         if (a != null && ("recent".equals(mode) || "history".equals(mode))) {
             refreshCurrentDetail(a);
         }
+    }
+
+    @Override public void onVideoColors(int bottom, boolean lightTop) {
+        if (feed != null && feed.current() != null) VideoBars.apply(this, bottom, lightTop);
     }
 
     @Override

@@ -11,6 +11,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -30,8 +31,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 手机竖屏推荐流：上下滑动切换视频，点击播放控制层，双击点赞。
- * 单击 OK 播放/暂停，双击 OK 点赞，长按 OK 打开操作面板。鼠标点击全部可用。
+ * 手机竖屏推荐流：上下滑动切换，单击播放/暂停，双击点赞，
+ * 左右空白区域长按临时倍速，双指张开/合拢切换清屏。
  */
 public class FeedView extends FrameLayout {
     public interface Host {
@@ -47,6 +48,7 @@ public class FeedView extends FrameLayout {
         void onPlaybackError(Aweme a);
         default void onChromeVisibilityChanged(boolean visible) {}
         default void onItemChanged(Aweme a) {}
+        default void onVideoColors(int bottom, boolean lightTop) {}
     }
 
     private final List<Aweme> items = new ArrayList<>();
@@ -75,6 +77,19 @@ public class FeedView extends FrameLayout {
     private long lastTapAt;
     private float downX, downY;
     private boolean tapCandidate;
+    private boolean multiTouch, pinchHandled, held, gestureActive, clearScreen;
+    private float initialSpan, lastTapX, lastTapY;
+    private VideoPage gesturePage, fastPage, pendingTapPage;
+    private Aweme gestureItem, pendingTapItem;
+    private final Runnable fastHold = () -> {
+        if (gestureActive && tapCandidate && !multiTouch && validGesturePage()
+                && gesturePage.beginTemporarySpeed()) {
+            fastPage = gesturePage;
+            held = true;
+            tapCandidate = false;
+            cancelTap();
+        }
+    };
 
     private FrameLayout menu;
     private Aweme menuAweme;
@@ -90,25 +105,30 @@ public class FeedView extends FrameLayout {
     private final Runnable dismissSeek = this::hideSeekHud;
     private final Runnable togglePlayPause = new Runnable() {
         @Override public void run() {
-            if (overlayOpen()) return;
+            if (overlayOpen() || !playbackEnabled || transitioning || current() == null) return;
             VideoPage p = pages[curSlot];
             if (p == null) return;
             if (p.wantsPlayback() && waitingForNext < 0) {
                 p.pause();
             } else {
+                if (waitingForNext == index) {
+                    waitingForNext = -1;
+                    p.seekBy(-p.position());
+                }
                 p.play();
+                p.hideChromeImmediately(false);
+                p.showInfoPreview();
             }
         }
     };
 
-    private final Runnable tapToggle = new Runnable() {
-        @Override public void run() {
-            if (overlayOpen()) return;
-            VideoPage p = pages[curSlot];
-            if (p == null) return;
-            if (p.isChromeVisible()) p.hideChrome();
-            else p.revealControls();
-        }
+    private final Runnable tapToggle = () -> {
+        VideoPage page = pendingTapPage;
+        Aweme item = pendingTapItem;
+        pendingTapPage = null;
+        pendingTapItem = null;
+        lastTapAt = 0;
+        if (page == pages[curSlot] && item == current()) togglePlayPause.run();
     };
 
     public FeedView(Context c) {
@@ -147,6 +167,17 @@ public class FeedView extends FrameLayout {
                     }
                 }
                 @Override public void onPlayPause() { togglePlayPause.run(); }
+                @Override public void onUserSeek() {
+                    if (page == pages[curSlot]) {
+                        waitingForNext = -1;
+                        pendingManualAdvance = false;
+                    }
+                }
+                @Override public void onVideoColors(int bottom, boolean lightTop) {
+                    if (page == pages[curSlot] && current() == page.item && playbackEnabled && host != null) {
+                        host.onVideoColors(bottom, lightTop);
+                    }
+                }
                 @Override public void onRotate() {
                     VideoPage cur = pages[curSlot];
                     if (cur == null) return;
@@ -189,6 +220,7 @@ public class FeedView extends FrameLayout {
                         saveWatched(old, Math.max(oldPosMs, 2000L));
                         reportWatchAsync(old, Math.max(oldPosMs, 1000L), true);
                     }
+                    cancelPendingControls();
                     index = nextIdx;
                     slotIndex[curSlot] = index;
                     lastAppliedQuality = App.get().store().quality();
@@ -343,6 +375,7 @@ public class FeedView extends FrameLayout {
 
     /** 短按返回键时平滑隐藏已出现的 UI 菜单（评论抽屉、操作面板、播放控制层、信息预览、快进浮层）。 */
     public boolean dismissUiMenu() {
+        if (!overlayOpen() && exitClearScreen()) return true;
         if (commentDrawer != null) {
             commentDrawer.dismiss();
             return true;
@@ -431,72 +464,195 @@ public class FeedView extends FrameLayout {
 
     // ------------------------------------------------------------ touch
 
+    private boolean validGesturePage() {
+        return playbackEnabled && !transitioning && !overlayOpen()
+                && gesturePage == pages[curSlot] && gestureItem != null && gestureItem == current();
+    }
+
+    private void beginTouch(MotionEvent e) {
+        endTouch();
+        downX = e.getX();
+        downY = e.getY();
+        gesturePage = pages[curSlot];
+        gestureItem = current();
+        gestureActive = validGesturePage();
+        tapCandidate = gestureActive;
+        multiTouch = pinchHandled = held = false;
+        initialSpan = 0f;
+    }
+
+    private void endTouch() {
+        handler.removeCallbacks(fastHold);
+        if (fastPage != null) fastPage.endTemporarySpeed();
+        fastPage = null;
+        gestureActive = false;
+        tapCandidate = false;
+        multiTouch = pinchHandled = held = false;
+        gesturePage = null;
+        gestureItem = null;
+    }
+
+    private void cancelTap() {
+        handler.removeCallbacks(tapToggle);
+        pendingTapPage = null;
+        pendingTapItem = null;
+        lastTapAt = 0;
+    }
+
+    private float span(MotionEvent e) {
+        if (e.getPointerCount() != 2) return 0f;
+        return (float) Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1));
+    }
+
+    private void beginPinch(MotionEvent e) {
+        if (!gestureActive) return;
+        handler.removeCallbacks(fastHold);
+        if (fastPage != null) fastPage.endTemporarySpeed();
+        fastPage = null;
+        cancelTap();
+        tapCandidate = false;
+        multiTouch = true;
+        if (e.getPointerCount() == 2 && initialSpan == 0f) initialSpan = span(e);
+        if (e.getPointerCount() > 2) pinchHandled = true;
+    }
+
+    private void setClearScreen(boolean clear) {
+        if (clearScreen == clear) return;
+        clearScreen = clear;
+        for (VideoPage page : pages) page.setClearScreen(clear);
+        if (!clear && current() != null) pages[curSlot].showInfoPreview();
+        requestFocus();
+    }
+
+    public boolean exitClearScreen() {
+        if (!clearScreen) return false;
+        setClearScreen(false);
+        return true;
+    }
+
     @Override public boolean onInterceptTouchEvent(MotionEvent e) {
         if (overlayOpen()) return false;
-        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
-            downX = e.getX(); downY = e.getY(); tapCandidate = true;
-        } else if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
-            float dx = e.getX() - downX, dy = e.getY() - downY;
-            if (Math.abs(dy) > Ui.dp(this, 24) && Math.abs(dy) > Math.abs(dx)) {
-                tapCandidate = false;
-                return true;
-            }
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                beginTouch(e);
+                break;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                beginPinch(e);
+                return gestureActive;
+            case MotionEvent.ACTION_MOVE:
+                if (multiTouch || held) return true;
+                float dx = e.getX() - downX, dy = e.getY() - downY;
+                if (gestureActive && Math.abs(dy) > Ui.dp(this, 24) && Math.abs(dy) > Math.abs(dx)) {
+                    handler.removeCallbacks(fastHold);
+                    tapCandidate = false;
+                    cancelTap();
+                    return true;
+                }
+                break;
+            case MotionEvent.ACTION_CANCEL:
+                endTouch();
+                break;
         }
         return super.onInterceptTouchEvent(e);
     }
 
     private boolean handleTouch(MotionEvent e) {
-        if (overlayOpen()) return false;
+        if (overlayOpen()) { endTouch(); return false; }
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                downX = e.getX();
-                downY = e.getY();
-                tapCandidate = true;
+                beginTouch(e);
+                if (!gestureActive) return false;
                 if (!hasFocus()) requestFocus();
+                if (PlaybackGesture.side(downX, getWidth())) {
+                    handler.postDelayed(fastHold, ViewConfiguration.getLongPressTimeout());
+                }
+                return true;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                beginPinch(e);
+                return true;
+            case MotionEvent.ACTION_POINTER_UP:
+                if (multiTouch) pinchHandled = true; // remaining finger cannot become a tap or swipe
                 return true;
             case MotionEvent.ACTION_MOVE:
-                if (Math.abs(e.getY() - downY) > Ui.dp(this, 60)
-                        || Math.abs(e.getX() - downX) > Ui.dp(this, 100)) {
-                    tapCandidate = false;
+                if (!validGesturePage()) { endTouch(); return true; }
+                if (multiTouch) {
+                    if (!pinchHandled && e.getPointerCount() == 2) {
+                        int direction = PlaybackGesture.pinch(initialSpan, span(e), Ui.dp(this, 24));
+                        if (direction != 0) {
+                            pinchHandled = true;
+                            setClearScreen(direction > 0);
+                        }
+                    }
+                } else if (!held) {
+                    float slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                    if (Math.abs(e.getX() - downX) > slop || Math.abs(e.getY() - downY) > slop) {
+                        tapCandidate = false;
+                        handler.removeCallbacks(fastHold);
+                        cancelTap();
+                    }
                 }
                 return true;
             case MotionEvent.ACTION_CANCEL:
-                tapCandidate = false;
+                endTouch();
                 return true;
             case MotionEvent.ACTION_UP:
-                float dx = e.getX() - downX;
-                float dy = e.getY() - downY;
+                boolean valid = validGesturePage();
+                boolean blocked = held || multiTouch;
+                boolean tap = tapCandidate;
+                float dx = e.getX() - downX, dy = e.getY() - downY;
+                endTouch();
+                if (!valid || blocked) return true;
                 if (Math.abs(dy) > Ui.dp(this, 90) && Math.abs(dy) > Math.abs(dx)) {
+                    cancelTap();
                     navigate(index + (dy < 0 ? 1 : -1), dy < 0 ? 1 : -1);
-                    tapCandidate = false;
-                    return true;
+                } else if (tap && Math.abs(dx) <= ViewConfiguration.get(getContext()).getScaledTouchSlop()
+                        && Math.abs(dy) <= ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
+                    handleTap(e.getX(), e.getY());
                 }
-                if (Math.abs(dx) > Ui.dp(this, 110) && Math.abs(dx) > Math.abs(dy)) {
-                    // 横向滑动不再模拟导航按键。
-                    tapCandidate = false;
-                    return true;
-                }
-                if (tapCandidate) handleTap();
-                tapCandidate = false;
                 return true;
         }
         return false;
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        if (!hasWindowFocus) {
+            endTouch();
+            cancelTap();
+        }
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        endTouch();
+        cancelTap();
+        super.onDetachedFromWindow();
     }
 
     @Override public boolean dispatchHoverEvent(MotionEvent event) {
         return super.dispatchHoverEvent(event);
     }
 
-    private void handleTap() {
-        long now = System.currentTimeMillis();
-        if (now - lastTapAt < 300 && lastTapAt > 0) {
-            lastTapAt = 0;
-            removeCallbacks(tapToggle);
+    /** 延迟确认单击，避免双击点赞时发生两次暂停/播放。 */
+    private void handleTap(float x, float y) {
+        long now = SystemClock.uptimeMillis();
+        long timeout = ViewConfiguration.getDoubleTapTimeout();
+        if (lastTapAt > 0 && now - lastTapAt <= timeout
+                && pendingTapPage == pages[curSlot] && pendingTapItem == current()
+                && Math.hypot(x - lastTapX, y - lastTapY) <= Ui.dp(this, 64)) {
+            cancelTap();
             toggleLike();
-        } else {
-            lastTapAt = now;
-            postDelayed(tapToggle, 260);
+            return;
         }
+        if (pendingTapPage != null) {
+            handler.removeCallbacks(tapToggle);
+            tapToggle.run();
+        }
+        lastTapAt = now;
+        lastTapX = x;
+        lastTapY = y;
+        pendingTapPage = pages[curSlot];
+        pendingTapItem = current();
+        handler.postDelayed(tapToggle, timeout);
     }
 
     // ------------------------------------------------------------ navigation
@@ -913,6 +1069,7 @@ public class FeedView extends FrameLayout {
     }
 
     public void clearItems() {
+        cancelPendingControls();
         if (commentDrawer != null) commentDrawer.dismissImmediately();
         boolean keepPlayback = playbackEnabled;
         stop();
@@ -933,6 +1090,8 @@ public class FeedView extends FrameLayout {
         index = -1;
         curSlot = 0;
         transitioning = false;
+        setClearScreen(false);
+        if (host != null) host.onItemChanged(null);
     }
 
     private boolean advanceWhenReady() {
@@ -1598,6 +1757,7 @@ public class FeedView extends FrameLayout {
             if (host != null) host.onNearEnd();
         } else if (index >= 0 && index < items.size()) {
             pages[curSlot].play();
+            pages[curSlot].showInfoPreview();
         }
         if (App.get().store().preload() && index >= 0 && index + 1 < items.size()) {
             schedulePreloadAround(index);
@@ -1656,7 +1816,7 @@ public class FeedView extends FrameLayout {
     private void cancelPendingControls() {
         stopSeeking();
         hideSeekHud();
-        removeCallbacks(tapToggle);
-        lastTapAt = 0;
+        endTouch();
+        cancelTap();
     }
 }

@@ -20,6 +20,7 @@ import ink.pengfei.douyin.model.Aweme;
 import ink.pengfei.douyin.model.Friend;
 import ink.pengfei.douyin.net.DouyinApi;
 import ink.pengfei.douyin.ui.FeedView;
+import ink.pengfei.douyin.ui.VideoBars;
 import ink.pengfei.douyin.ui.IconView;
 import ink.pengfei.douyin.ui.Ui;
 import ink.pengfei.douyin.ui.page.FollowPage;
@@ -56,6 +57,10 @@ public class MainActivity extends Activity implements FeedView.Host {
     private FrameLayout dockHost;
     private LinearLayout dockPillGroup;
     private final FrameLayout[] tabViews = new FrameLayout[TAB_NAMES.length];
+    private final IconView[] tabIcons = new IconView[TAB_NAMES.length];
+    private int videoDockColor = android.graphics.Color.BLACK;
+    private boolean videoLightTop;
+    private boolean videoBarsActive;
     private final TextView[] tabLabels = new TextView[TAB_NAMES.length];
     private final View[] tabLines = new View[TAB_NAMES.length];
     private final ShellPage[] pages = new ShellPage[TAB_NAMES.length];
@@ -193,6 +198,7 @@ public class MainActivity extends Activity implements FeedView.Host {
             lp.bottomMargin = Ui.dp(this, 2);
             tab.addView(line, lp);
             tabViews[i] = tab;
+            tabIcons[i] = icon;
             tabLabels[i] = label;
             tabLines[i] = line;
             tab.setContentDescription(TAB_NAMES[i]);
@@ -208,7 +214,17 @@ public class MainActivity extends Activity implements FeedView.Host {
 
     private void updateDockAppearance(boolean animateVisibility) {
         if (dockHost == null) return;
-        dockHost.setBackgroundColor(Ui.BG);
+        boolean playingPage = selected == TAB_FEED && feed != null && feed.current() != null;
+        if (playingPage) {
+            VideoBars.apply(this, videoDockColor, videoLightTop);
+            feed.setTopBarVisible(true, false);
+            videoBarsActive = true;
+        } else if (videoBarsActive) {
+            Theme.applyWindow(this);
+            feed.setTopBarVisible(false, false);
+            videoBarsActive = false;
+        }
+        dockHost.setBackgroundColor(playingPage ? videoDockColor : Ui.BG);
         dockHost.setVisibility(View.VISIBLE);
         dockHost.bringToFront();
     }
@@ -308,6 +324,7 @@ public class MainActivity extends Activity implements FeedView.Host {
         final List<Aweme> savedFeed = new java.util.ArrayList<>(feed.items());
         oldRoot.animate().alpha(0f).setDuration(140).setInterpolator(Ui.ease()).withEndAction(() -> {
             Theme.applyWindow(this);
+            videoBarsActive = false;
             for (int i = 0; i < pages.length; i++) {
                 if (pages[i] != null) {
                     pages[i].onHide();
@@ -367,7 +384,10 @@ public class MainActivity extends Activity implements FeedView.Host {
     private void paintTabs() {
         for (int i = 0; i < tabViews.length; i++) {
             boolean active = selected == i;
-            tabLabels[i].setTextColor(active ? Ui.TEXT : Ui.TEXT_3);
+            boolean video = selected == TAB_FEED && feed != null && feed.current() != null;
+            int color = video ? (active ? 0xFFFFFFFF : 0xFFD8D8D8) : (active ? Ui.TEXT : Ui.TEXT_3);
+            tabLabels[i].setTextColor(color);
+            if (tabIcons[i] != null) tabIcons[i].setColor(video ? color : Ui.TEXT_2);
             tabLabels[i].setTypeface(Typeface.defaultFromStyle(active ? Typeface.BOLD : Typeface.NORMAL));
             tabLines[i].setBackgroundColor(Ui.ACCENT);
             tabLines[i].setVisibility(active ? View.VISIBLE : View.INVISIBLE);
@@ -576,12 +596,31 @@ public class MainActivity extends Activity implements FeedView.Host {
 
     @Override public void onChromeVisibilityChanged(boolean visible) { }
 
+    @Override public void onItemChanged(Aweme a) {
+        videoDockColor = android.graphics.Color.BLACK;
+        videoLightTop = false;
+        if (selected == TAB_FEED) {
+            updateDockAppearance();
+            paintTabs();
+        }
+    }
+
+    @Override public void onVideoColors(int bottom, boolean lightTop) {
+        if (selected != TAB_FEED || feed == null || feed.current() == null || !videoBarsActive) return;
+        if (videoDockColor == bottom && videoLightTop == lightTop) return;
+        videoDockColor = bottom;
+        videoLightTop = lightTop;
+        dockHost.setBackgroundColor(bottom);
+        VideoBars.apply(this, bottom, lightTop);
+    }
+
 
     // ---------------------------------------------------------------- back
 
 
     private void handleBack() {
-        if (selected == TAB_FEED && feed != null && feed.menuOpen() && feed.dismissUiMenu()) return;
+        if (selected == TAB_FEED && feed != null &&
+                (feed.exitClearScreen() || (feed.menuOpen() && feed.dismissUiMenu()))) return;
         if (selected != TAB_FEED) {
             if (pages[selected] != null && pages[selected].onBack()) return;
             selectTab(TAB_FEED, true);
@@ -629,6 +668,7 @@ public class MainActivity extends Activity implements FeedView.Host {
         if (toLoginIfNeeded() || feed == null) return;
         refreshFeedAccount();
         if (selected == TAB_FEED) {
+            updateDockAppearance();
             feed.refreshDanmakuSettings();
             if (!feed.items().isEmpty() && loadingLayer.getVisibility() != View.VISIBLE) feed.play();
         } else if (pages[selected] != null) {
