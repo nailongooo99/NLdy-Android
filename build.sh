@@ -1,5 +1,5 @@
 #!/bin/sh
-# Compile the Java Android project with AGP + R8 Full and verify the signed APK.
+# Compile the Kotlin/Java Android project with AGP + R8 Full and verify the signed APK.
 set -eu
 ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 cd "$ROOT"
@@ -16,7 +16,7 @@ VERSION="${NLDY_VERSION_NAME:-2.0.6}"
 if [ -z "${NLDY_KEYSTORE:-}" ]; then
     echo 'Warning: using Android debug signing for a locally installable, optimized Release verification APK. Do NOT publish it.'
 fi
-gradle --no-daemon clean assembleRelease
+gradle --no-daemon clean testReleaseUnitTest assembleRelease
 mkdir -p build/distributions
 APK="$(find build/outputs/apk/release -maxdepth 1 -name '*.apk' -type f | head -n 1)"
 test -n "$APK"

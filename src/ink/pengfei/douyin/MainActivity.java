@@ -21,6 +21,7 @@ import ink.pengfei.douyin.model.Friend;
 import ink.pengfei.douyin.net.DouyinApi;
 import ink.pengfei.douyin.ui.FeedView;
 import ink.pengfei.douyin.ui.GlassMaterial;
+import ink.pengfei.douyin.ui.compose.GlassDockView;
 import ink.pengfei.douyin.ui.VideoBars;
 import ink.pengfei.douyin.ui.IconView;
 import ink.pengfei.douyin.ui.Ui;
@@ -41,7 +42,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-public class MainActivity extends Activity implements FeedView.Host {
+public class MainActivity extends androidx.activity.ComponentActivity implements FeedView.Host {
     public static final String EXTRA_SKIP_ACCOUNT_PICKER = "skip_account_picker";
     private static final int REQ_LOGIN = 100;
     private static final int REQ_SWITCH_ACCOUNT = 101;
@@ -56,16 +57,10 @@ public class MainActivity extends Activity implements FeedView.Host {
     private TextView retryBtn;
     private FeedView feed;
     private FrameLayout dockHost;
-    private LinearLayout dockPillGroup;
-    private GlassMaterial dockGlass;
-    private boolean dockVideo;
-    private final FrameLayout[] tabViews = new FrameLayout[TAB_NAMES.length];
-    private final IconView[] tabIcons = new IconView[TAB_NAMES.length];
+    private GlassDockView dockPillGroup;
     private int videoDockColor = android.graphics.Color.BLACK;
     private boolean videoLightTop;
     private boolean videoBarsActive;
-    private final TextView[] tabLabels = new TextView[TAB_NAMES.length];
-    private final View[] tabLines = new View[TAB_NAMES.length];
     private final ShellPage[] pages = new ShellPage[TAB_NAMES.length];
     private int selected = TAB_FEED;
     private boolean switchingTab;
@@ -179,74 +174,33 @@ public class MainActivity extends Activity implements FeedView.Host {
 
     private void buildTopDock() {
         dockHost = new FrameLayout(this);
-        FrameLayout.LayoutParams nav = new FrameLayout.LayoutParams(-1, Ui.dp(this, TOP_BAR_H), Gravity.BOTTOM);
-        root.addView(dockHost, nav);
-        dockPillGroup = Ui.row(this);
-        dockPillGroup.setGravity(Gravity.CENTER_VERTICAL);
-        FrameLayout.LayoutParams dockLp = new FrameLayout.LayoutParams(-1, Ui.dp(this, GlassMaterial.NAV_HEIGHT), Gravity.CENTER);
-        dockLp.leftMargin = dockLp.rightMargin = Ui.dp(this, 12);
-        dockHost.addView(dockPillGroup, dockLp);
-        Ui.padding(dockPillGroup, 5, 5, 5, 5);
-        dockPillGroup.setClipChildren(false);
-        dockGlass = null;
-        int[] icons = {IconView.LIVE, IconView.FRIENDS, IconView.HEART, IconView.SEARCH, IconView.USER};
-        for (int i = 0; i < TAB_NAMES.length; i++) {
-            final int index = i;
-            FrameLayout tab = new FrameLayout(this);
-            LinearLayout content = Ui.column(this);
-            content.setGravity(Gravity.CENTER);
-            IconView icon = new IconView(this, icons[i], 22);
-            icon.setColor(Ui.TEXT_2);
-            content.addView(icon, Ui.lp(Ui.dp(this, 23), Ui.dp(this, 23)));
-            TextView label = Ui.text(this, TAB_NAMES[i], 11, Ui.TEXT_2, false);
-            content.addView(label, Ui.margin(-2, -2, 0, Ui.dp(this, 3), 0, 0));
-            tab.addView(content, match());
-            View line = new View(this);
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 2), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-            lp.bottomMargin = Ui.dp(this, 2);
-            tab.addView(line, lp);
-            tabViews[i] = tab;
-            tabIcons[i] = icon;
-            tabLabels[i] = label;
-            tabLines[i] = line;
-            tab.setContentDescription(TAB_NAMES[i]);
-            tab.setOnClickListener(v -> {
-                if (index != selected) v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
-                selectTab(index, true);
-            });
-            dockPillGroup.addView(tab, new LinearLayout.LayoutParams(0, -1, 1f));
-        }
+        root.addView(dockHost,new FrameLayout.LayoutParams(-1,Ui.dp(this,TOP_BAR_H),Gravity.BOTTOM));
+        dockPillGroup = new GlassDockView(this,index -> selectTab(index,true));
+        FrameLayout.LayoutParams dockLp = new FrameLayout.LayoutParams(-1, Ui.dp(this,GlassMaterial.NAV_HEIGHT), Gravity.CENTER);
+        dockLp.leftMargin = dockLp.rightMargin = Ui.dp(this,12);
+        dockHost.addView(dockPillGroup,dockLp);
     }
-
-
-    private void updateDockAppearance() {
-        updateDockAppearance(false);
-    }
-
+    private void updateDockAppearance() { updateDockAppearance(false); }
     private void updateDockAppearance(boolean animateVisibility) {
         if (dockHost == null) return;
-        boolean playingPage = selected == TAB_FEED && feed != null && feed.current() != null;
-        if (playingPage) {
-            VideoBars.apply(this, videoDockColor, videoLightTop);
-            feed.setTopBarVisible(true, false);
-            videoBarsActive = true;
+        boolean watching = selected == TAB_FEED && feed != null && feed.current() != null;
+        if (watching) {
+            VideoBars.apply(this,videoDockColor,videoLightTop);
+            feed.setTopBarVisible(true,false);
+            videoBarsActive=true;
         } else if (videoBarsActive) {
             Theme.applyWindow(this);
-            feed.setTopBarVisible(false, false);
-            videoBarsActive = false;
+            feed.setTopBarVisible(false,false);
+            videoBarsActive=false;
         }
-        dockHost.setBackgroundColor(playingPage ? videoDockColor : Ui.BG);
-        if (dockGlass == null || dockVideo != playingPage) {
-            dockVideo = playingPage;
-            dockGlass = Ui.glass(this, 100, playingPage, false);
-            dockPillGroup.setBackground(dockGlass);
-        }
-        dockGlass.setBackdrop(playingPage ? videoDockColor : Ui.SURFACE_2,
-                playingPage ? videoDockColor : Ui.SURFACE);
-        dockHost.setVisibility(View.VISIBLE);
-        dockHost.bringToFront();
+        // Only the recommendation screen becomes edge-to-edge; other pages retain their safe dock space.
+        FrameLayout.LayoutParams fp=(FrameLayout.LayoutParams)feed.getLayoutParams();
+        int margin=watching ? 0 : Ui.dp(this,TOP_BAR_H);
+        if (fp.bottomMargin!=margin) { fp.bottomMargin=margin; feed.setLayoutParams(fp); }
+        dockHost.setBackgroundColor(Ui.BG);
+        dockHost.setVisibility(watching ? View.GONE : View.VISIBLE);
+        if (!watching) dockHost.bringToFront();
     }
-
 
     private void buildLoadingLayer() {
         loadingLayer = new FrameLayout(this);
@@ -399,22 +353,7 @@ public class MainActivity extends Activity implements FeedView.Host {
     }
 
 
-    private void paintTabs() {
-        for (int i = 0; i < tabViews.length; i++) {
-            boolean active = selected == i;
-            boolean video = selected == TAB_FEED && feed != null && feed.current() != null;
-            int color = video ? (active ? 0xFFFFFFFF : 0xFFD8D8D8) : (active ? Ui.TEXT : Ui.TEXT_2);
-            tabLabels[i].setTextColor(color);
-            if (tabIcons[i] != null) tabIcons[i].setColor(color);
-            tabLabels[i].setTypeface(Typeface.defaultFromStyle(active ? Typeface.BOLD : Typeface.NORMAL));
-            tabLines[i].setVisibility(View.GONE);
-            tabViews[i].setBackground(active ? Ui.glass(this, 100, video, true) : null);
-            if (active && video && tabViews[i].getBackground() instanceof GlassMaterial)
-                ((GlassMaterial) tabViews[i].getBackground()).setBackdrop(videoDockColor, videoDockColor);
-            tabViews[i].setSelected(active);
-        }
-    }
-
+    private void paintTabs() { if (dockPillGroup != null) dockPillGroup.setSelection(selected); }
 
     // ---------------------------------------------------------------- feed loading
 
@@ -495,7 +434,7 @@ public class MainActivity extends Activity implements FeedView.Host {
         loadingText.setVisibility(View.VISIBLE);
         retryBtn.setVisibility(View.VISIBLE);
         loadingSpinner.setVisibility(View.GONE);
-        if (selected == TAB_FEED && !tabViews[TAB_FEED].hasFocus()) retryBtn.requestFocus();
+        if (selected == TAB_FEED) retryBtn.requestFocus();
     }
 
     private static void syncFeedHistory(DouyinApi api, Store store, int session) {
@@ -595,6 +534,11 @@ public class MainActivity extends Activity implements FeedView.Host {
     }
 
     @Override public void onTabStep(int dir) { }
+    @Override public boolean hasRootNavigation() { return true; }
+    @Override public void onOpenNavigation() {
+        if (isFinishing() || isDestroyed()) return;
+        AppDialog.choose(this,"浏览频道","",TAB_NAMES,selected,null,index -> selectTab(index,true));
+    }
 
     @Override
     public boolean supportsFullscreen() {
@@ -630,10 +574,6 @@ public class MainActivity extends Activity implements FeedView.Host {
         if (videoDockColor == bottom && videoLightTop == lightTop) return;
         videoDockColor = bottom;
         videoLightTop = lightTop;
-        dockHost.setBackgroundColor(bottom);
-        if (dockGlass != null) dockGlass.setBackdrop(bottom, bottom);
-        if (tabViews[selected] != null && tabViews[selected].getBackground() instanceof GlassMaterial)
-            ((GlassMaterial) tabViews[selected].getBackground()).setBackdrop(bottom, bottom);
         VideoBars.apply(this, bottom, lightTop);
     }
 
@@ -643,7 +583,7 @@ public class MainActivity extends Activity implements FeedView.Host {
 
     private void handleBack() {
         if (selected == TAB_FEED && feed != null &&
-                (feed.exitClearScreen() || (feed.menuOpen() && feed.dismissUiMenu()))) return;
+                (feed.menuOpen() ? feed.dismissUiMenu() : feed.exitClearScreen())) return;
         if (selected != TAB_FEED) {
             if (pages[selected] != null && pages[selected].onBack()) return;
             selectTab(TAB_FEED, true);

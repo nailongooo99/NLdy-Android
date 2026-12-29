@@ -24,7 +24,7 @@ import java.util.Collections;
 import java.util.List;
 
 /** Full-screen feed for a supplied list: posts, history or one shared video. */
-public class PlayerActivity extends Activity implements FeedView.Host {
+public class PlayerActivity extends androidx.activity.ComponentActivity implements FeedView.Host {
     public static final String MODE = "mode";
     public static final String SEC_UID = "secUid";
     public static final String INDEX = "index";
@@ -310,6 +310,8 @@ public class PlayerActivity extends Activity implements FeedView.Host {
         }
     }
 
+    @Override public void onOpenNavigation() { finish(); }
+
     @Override
     public void onItemChanged(Aweme a) {
         if (a != null) {
@@ -366,7 +368,7 @@ public class PlayerActivity extends Activity implements FeedView.Host {
 
     @Override
     public void onBackPressed() {
-        if (feed != null && feed.dismissUiMenu()) return;
+        if (feed != null && (feed.menuOpen() ? feed.dismissUiMenu() : feed.exitClearScreen())) return;
         super.onBackPressed();
     }
 

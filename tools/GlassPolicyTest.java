@@ -17,6 +17,7 @@ public final class GlassPolicyTest {
         }
         check(GlassPolicy.sheet(360,700,1).height==462,"portrait detent");
         check(GlassPolicy.sheet(900,500,1).width==440,"wide sheet cap");
+        check(GlassPolicy.sheet(600,400,1).width==300,"compact landscape preserves half of media viewport");
         check(GlassPolicy.blendChannel(255,0,.5f)==128,"blend midpoint");
         check(GlassPolicy.blendChannel(0,255,2)==255,"blend upper bound");
         check(GlassPolicy.blendChannel(0,255,-1)==0,"blend lower bound");

@@ -24,3 +24,15 @@ assert "minifyEnabled true" in gradle and "shrinkResources true" in gradle
 assert "android.enableR8.fullMode=true" in (root / 'gradle.properties').read_text()
 assert (root / '.github/workflows/release.yml').is_file()
 print(f'PASS: {len(activities)} portrait activities; {len(java)} Java sources; NLdy branding, removed TV remote and update references, R8 release config.')
+
+kotlin = list((root / 'kotlin').rglob('*.kt'))
+assert len(kotlin) >= 8
+assert "org.jetbrains.kotlin.android" in gradle and "org.jetbrains.kotlin.plugin.compose" in gradle
+assert "compose true" in gradle and "testReleaseUnitTest" in (root / 'build.sh').read_text()
+assert (root / 'tests/ink/pengfei/douyin/ui/compose/WatchPolicyTest.java').is_file()
+for name, component in [('VideoPage','WatchChromeView'),('FeedView','WatchToolPanel'),('CommentDrawerView','WatchDetailHeader')]:
+    assert any(component in f.read_text() for f in java if f.stem == name), name
+assert any("GlassDockView" in f.read_text() and "ComponentActivity" in f.read_text() for f in java if f.stem == 'MainActivity')
+assert any("ComponentActivity" in f.read_text() for f in java if f.stem == 'PlayerActivity')
+assert not (root / 'src/ink/pengfei/douyin/ui/GlassMaterial.java').is_file()
+print(f'PASS: {len(kotlin)} Kotlin files; actual Compose integration, lifecycle owners, Kotlin/JUnit build gate.')

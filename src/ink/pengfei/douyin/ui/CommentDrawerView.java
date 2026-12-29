@@ -24,6 +24,7 @@ import ink.pengfei.douyin.model.Aweme;
 import ink.pengfei.douyin.model.CommentItem;
 import ink.pengfei.douyin.net.DouyinApi;
 import ink.pengfei.douyin.ui.widget.FocusScrollView;
+import ink.pengfei.douyin.ui.compose.WatchDetailHeader;
 import ink.pengfei.douyin.ui.widget.RoundFrame;
 import ink.pengfei.douyin.util.Async;
 import ink.pengfei.douyin.util.Images;
@@ -49,6 +50,8 @@ public class CommentDrawerView extends FrameLayout {
         void onOpenUser(String secUid, String nickname);
         void onTotalUpdated(long total);
         void onTogglePlayPause();
+        default void onViewportChanged(int width,int height) {}
+        default void onDetailAction(int action) {}
     }
 
     private final Aweme aweme;
@@ -57,6 +60,7 @@ public class CommentDrawerView extends FrameLayout {
     private final TextView titleView;
     private final FocusScrollView scroll;
     private final LinearLayout threadsBox;
+    private final WatchDetailHeader postHeader;
     private final LinearLayout footerBox;
     private boolean sideSheet;
     private float handleStart, handleDistance;
@@ -67,6 +71,7 @@ public class CommentDrawerView extends FrameLayout {
     private boolean hasMore = true;
     private boolean loading = false;
     private boolean closing = false;
+    private boolean detached;
     private int requestGen = 0;
 
     private static final class ThreadHolder {
@@ -158,7 +163,7 @@ public class CommentDrawerView extends FrameLayout {
         header.setGravity(Gravity.CENTER_VERTICAL);
         Ui.padding(header, 18, 0, 18, 10);
         long initCount = aweme == null ? 0L : aweme.commentCount;
-        titleView = Ui.bold(c, initCount > 0 ? ("评论 · " + Ui.count(initCount)) : "评论", 17, Ui.VIDEO_TEXT);
+        titleView = Ui.bold(c, initCount > 0 ? ("作品详情 · " + Ui.count(initCount) + " 条评论") : "作品详情", 17, Ui.VIDEO_TEXT);
         header.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView hint = Ui.overlayControlButton(c, "关闭", "关闭评论", IconView.BACK, this::dismiss);
         hint.setOnClickListener(v -> dismiss());
@@ -182,6 +187,9 @@ public class CommentDrawerView extends FrameLayout {
         contentCol.setClipToPadding(false);
         Ui.padding(contentCol, 14, 10, 14, 18);
 
+        postHeader = new WatchDetailHeader(c,index -> { if (listener!=null) listener.onDetailAction(index); });
+        postHeader.bind(aweme);
+        contentCol.addView(postHeader,new LinearLayout.LayoutParams(-1,-2));
         threadsBox = Ui.column(c);
         threadsBox.setClipChildren(false);
         threadsBox.setClipToPadding(false);
@@ -223,18 +231,18 @@ public class CommentDrawerView extends FrameLayout {
 
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w,h,oldw,oldh);
-        if (w > 0 && h > 0 && !closing) panel.setLayoutParams(sheetParams(w,h));
-    }
-
-    public void focusInitial() {
-        if (!threads.isEmpty() && threads.get(0).primaryCard != null) {
-            threads.get(0).primaryCard.requestFocus();
-        } else {
-            View f = firstFocusable(footerBox);
-            if (f != null) f.requestFocus();
-            else panel.requestFocus();
+        if (w > 0 && h > 0 && !closing) {
+            LayoutParams params=sheetParams(w,h);
+            panel.setLayoutParams(params);
+            int gap=Ui.dp(getContext(),8);
+            if(listener!=null) listener.onViewportChanged(sideSheet?Math.max(1,w-params.width-gap):w,
+                    sideSheet?h:Math.max(1,h-params.height-gap));
         }
     }
+
+    public void refreshPostHeader() { postHeader.bind(aweme); }
+
+    public void focusInitial() { panel.requestFocus(); }
 
     public void dismiss() {
         if (closing) return;
@@ -251,7 +259,7 @@ public class CommentDrawerView extends FrameLayout {
     }
 
     public void dismissImmediately() {
-        if (closing) return;
+        if (detached) return;
         closing = true;
         requestGen++;
         animate().cancel();
@@ -260,6 +268,8 @@ public class CommentDrawerView extends FrameLayout {
     }
 
     private void detachSelf() {
+        if (detached) return;
+        detached=true;
         if (getParent() instanceof ViewGroup) {
             ((ViewGroup) getParent()).removeView(this);
         }
@@ -308,7 +318,7 @@ public class CommentDrawerView extends FrameLayout {
             }
             if (page.total > 0) {
                 long bestTotal = Math.max(page.total, aweme.commentCount);
-                titleView.setText("评论 · " + Ui.count(bestTotal));
+                titleView.setText("作品详情 · " + Ui.count(bestTotal) + " 条评论");
                 if (listener != null && bestTotal != aweme.commentCount) {
                     listener.onTotalUpdated(bestTotal);
                 }

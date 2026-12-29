@@ -1,5 +1,7 @@
 plugins {
     id 'com.android.application' version '8.7.3'
+    id 'org.jetbrains.kotlin.android' version '2.0.21'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.0.21'
 }
 
 // Keep the original application ID and signing identity compatible with existing local data.
@@ -28,9 +30,16 @@ android {
         main {
             manifest.srcFile 'AndroidManifest.xml'
             java.srcDirs = ['src']
+            kotlin.srcDirs = ['kotlin']
             res.srcDirs = ['res']
         }
+        test {
+            java.srcDirs = ['tests']
+            kotlin.srcDirs = ['tests']
+        }
     }
+    kotlinOptions { jvmTarget = '1.8' }
+    buildFeatures { compose true }
     signingConfigs {
         if (configured) {
             release {
@@ -59,6 +68,11 @@ android {
 }
 
 dependencies {
+    implementation 'androidx.activity:activity:1.9.3'
+    implementation 'androidx.compose.ui:ui:1.7.6'
+    implementation 'androidx.compose.foundation:foundation:1.7.6'
+    implementation 'androidx.compose.runtime:runtime:1.7.6'
+    testImplementation 'junit:junit:4.13.2'
     implementation files('libs/zxing-core-3.5.3.jar')
     implementation 'androidx.media3:media3-exoplayer:1.5.1'
     implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'

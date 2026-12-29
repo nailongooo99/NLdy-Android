@@ -20,6 +20,7 @@ import ink.pengfei.douyin.App;
 import ink.pengfei.douyin.model.Aweme;
 import ink.pengfei.douyin.net.DouyinApi;
 import ink.pengfei.douyin.ui.widget.FocusScrollView;
+import ink.pengfei.douyin.ui.compose.WatchToolPanel;
 import ink.pengfei.douyin.util.Async;
 import ink.pengfei.douyin.util.PlaybackMemory;
 import ink.pengfei.douyin.util.VideoCache;
@@ -48,6 +49,8 @@ public class FeedView extends FrameLayout {
         void onPlaybackError(Aweme a);
         default void onChromeVisibilityChanged(boolean visible) {}
         default void onItemChanged(Aweme a) {}
+        default boolean hasRootNavigation() { return false; }
+        default void onOpenNavigation() { onTabStep(-1); }
         default void onVideoColors(int bottom, boolean lightTop) {}
     }
 
@@ -78,6 +81,8 @@ public class FeedView extends FrameLayout {
     private float downX, downY;
     private boolean tapCandidate;
     private boolean multiTouch, pinchHandled, held, gestureActive, clearScreen;
+    private boolean lockSpeedCandidate, sessionSpeedLocked;
+    private int lockedAtSpeedIndex = -1;
     private float initialSpan, lastTapX, lastTapY;
     private VideoPage gesturePage, fastPage, pendingTapPage;
     private Aweme gestureItem, pendingTapItem;
@@ -93,7 +98,6 @@ public class FeedView extends FrameLayout {
 
     private FrameLayout menu;
     private Aweme menuAweme;
-    private boolean resumeAfterPanel;
     private CommentDrawerView commentDrawer;
 
     /** 首帧稳定后立刻预热下一条视频首帧与下下条首段缓存，保证快滑 0ms 无感切换。 */
@@ -148,6 +152,8 @@ public class FeedView extends FrameLayout {
                 @Override public void onComments() { openComments(); }
                 @Override public void onShare() { shareCurrent(); }
                 @Override public void onControls() { openMenu(); }
+                @Override public void onExitClean() { exitClearScreen(); }
+                @Override public void onSpeedPicker() { openSpeedPicker(); }
                 @Override public void onPlaybackSettings() {
                     if (current() == null || overlayOpen()) return;
                     openPlaybackSettings(0);
@@ -220,6 +226,8 @@ public class FeedView extends FrameLayout {
                         saveWatched(old, Math.max(oldPosMs, 2000L));
                         reportWatchAsync(old, Math.max(oldPosMs, 1000L), true);
                     }
+                    if (commentDrawer != null) commentDrawer.dismissImmediately();
+                    if (menu != null) closeMenu(false);
                     cancelPendingControls();
                     index = nextIdx;
                     slotIndex[curSlot] = index;
@@ -478,6 +486,7 @@ public class FeedView extends FrameLayout {
         gestureActive = validGesturePage();
         tapCandidate = gestureActive;
         multiTouch = pinchHandled = held = false;
+        lockSpeedCandidate = false;
         initialSpan = 0f;
     }
 
@@ -488,6 +497,7 @@ public class FeedView extends FrameLayout {
         gestureActive = false;
         tapCandidate = false;
         multiTouch = pinchHandled = held = false;
+        lockSpeedCandidate = false;
         gesturePage = null;
         gestureItem = null;
     }
@@ -583,6 +593,14 @@ public class FeedView extends FrameLayout {
                             setClearScreen(direction > 0);
                         }
                     }
+                } else if (held && fastPage != null) {
+                    boolean candidate = ink.pengfei.douyin.ui.compose.WatchPolicy.shouldLockSpeed(
+                            e.getX()-downX,e.getY()-downY,Ui.dp(this,64));
+                    if (candidate != lockSpeedCandidate) {
+                        lockSpeedCandidate=candidate;
+                        fastPage.previewSpeedLock(candidate);
+                        if (candidate) performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                    }
                 } else if (!held) {
                     float slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
                     if (Math.abs(e.getX() - downX) > slop || Math.abs(e.getY() - downY) > slop) {
@@ -600,6 +618,11 @@ public class FeedView extends FrameLayout {
                 boolean blocked = held || multiTouch;
                 boolean tap = tapCandidate;
                 float dx = e.getX() - downX, dy = e.getY() - downY;
+                if (valid && held && lockSpeedCandidate && !multiTouch) {
+                    sessionSpeedLocked=true;
+                    lockedAtSpeedIndex=VideoPage.speedIndex();
+                    for(VideoPage p: pages) p.setSessionSpeedLocked(true);
+                }
                 endTouch();
                 if (!valid || blocked) return true;
                 if (Math.abs(dy) > Ui.dp(this, 90) && Math.abs(dy) > Math.abs(dx)) {
@@ -1070,9 +1093,10 @@ public class FeedView extends FrameLayout {
 
     public void clearItems() {
         cancelPendingControls();
-        if (commentDrawer != null) commentDrawer.dismissImmediately();
         boolean keepPlayback = playbackEnabled;
         stop();
+        sessionSpeedLocked=false; lockedAtSpeedIndex=-1;
+        for (VideoPage page:pages) page.setSessionSpeedLocked(false);
         playbackEnabled = keepPlayback;
         cancelSlideTransition();
         cancelErrorSkip();
@@ -1104,6 +1128,7 @@ public class FeedView extends FrameLayout {
 
     public void showAt(int i) {
         if (items.isEmpty()) return;
+        if (menu != null) closeMenu(false);
         if (commentDrawer != null) commentDrawer.dismissImmediately();
         cancelPendingPreload();
         cancelPendingControls();
@@ -1179,12 +1204,14 @@ public class FeedView extends FrameLayout {
         final boolean target = !cur;
         a.authorFollowStatus = target ? 1 : 0;
         pages[curSlot].setFollowed(target);
+                        if (commentDrawer != null) commentDrawer.refreshPostHeader();
         Async.run(() -> App.get().api().follow(a.authorSecUid, a.authorUid, target), (ok, err) -> {
             pendingFollows.remove(key);
             if (!Boolean.TRUE.equals(ok)) {
                 a.authorFollowStatus = cur ? 1 : 0;
                 if (isAttachedToWindow() && current() == a) {
                     pages[curSlot].setFollowed(cur);
+                        if (commentDrawer != null) commentDrawer.refreshPostHeader();
                     String reason = App.get().api().lastFollowError();
                     flash(reason.isEmpty() ? (target ? "关注失败" : "取消关注失败") : reason);
                 }
@@ -1209,6 +1236,7 @@ public class FeedView extends FrameLayout {
         a.userDigged = target ? 1 : 0;
         a.diggCount = Math.max(0, a.diggCount + (target ? 1 : -1));
         pages[curSlot].setDigg(a.diggCount, target, true);
+                        if (commentDrawer != null) commentDrawer.refreshPostHeader();
         Async.run(new Async.Fn<Boolean>() {
             @Override public Boolean run() {
                 return App.get().api().like(a.id, target);
@@ -1221,6 +1249,7 @@ public class FeedView extends FrameLayout {
                     a.diggCount = oldCount;
                     if (isAttachedToWindow() && current() == a) {
                         pages[curSlot].setDigg(a.diggCount, a.userDigged == 1);
+                        if (commentDrawer != null) commentDrawer.refreshPostHeader();
                         String reason = App.get().api().lastLikeError();
                         if (App.get().api().lastLikeAuthError()) {
                             flash(reason.isEmpty() ? "登录状态已失效，请重新扫码登录" : reason);
@@ -1251,6 +1280,7 @@ public class FeedView extends FrameLayout {
         a.userCollected = target ? 1 : 0;
         a.collectCount = Math.max(0L, a.collectCount + (target ? 1L : -1L));
         pages[curSlot].setCollect(a.collectCount, target, true);
+                        if (commentDrawer != null) commentDrawer.refreshPostHeader();
         Async.run(new Async.Fn<Boolean>() {
             @Override public Boolean run() {
                 return App.get().api().collect(a.id, target);
@@ -1263,6 +1293,7 @@ public class FeedView extends FrameLayout {
                     a.collectCount = oldCount;
                     if (isAttachedToWindow() && current() == a) {
                         pages[curSlot].setCollect(a.collectCount, a.userCollected == 1, false);
+                        if (commentDrawer != null) commentDrawer.refreshPostHeader();
                         String reason = App.get().api().lastCollectError();
                         if (App.get().api().lastCollectAuthError()) {
                             flash(reason.isEmpty() ? "登录状态已失效，请重新扫码登录" : reason);
@@ -1364,9 +1395,10 @@ public class FeedView extends FrameLayout {
     private void openMenu() {
         final Aweme a = current();
         if (a == null || overlayOpen()) return;
+        cancelPendingControls();
         menuAweme = a;
-        resumeAfterPanel = pages[curSlot].wantsPlayback();
-        pages[curSlot].pause();
+        pages[curSlot].setOverlayPinned(true);
+        pages[curSlot].hideChromeImmediately(false);
         pages[curSlot].setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
 
         menu = new FrameLayout(getContext());
@@ -1374,102 +1406,41 @@ public class FeedView extends FrameLayout {
         menu.setClickable(true);
         menu.setOnClickListener(v -> closeMenu(true));
 
-        LinearLayout panel = Ui.column(getContext());
-        panel.setBackground(Ui.sheet(getContext(), false));
-        Ui.padding(panel, 14, 18, 14, 14);
-        panel.setClickable(true);
-
-        LinearLayout titleRow = Ui.row(getContext());
-        TextView title = Ui.bold(getContext(), "视频操作", 21, Ui.TEXT);
-        titleRow.addView(title);
-        panel.addView(titleRow);
-
-        String text = a.desc == null || a.desc.isEmpty() ? "抖音视频" : a.desc;
-        TextView sub = Ui.ellipsis(getContext(), text, 12, Ui.TEXT_3, 1);
-        sub.setPadding(0, Ui.dp(getContext(), 6), 0, Ui.dp(getContext(), 18));
-        panel.addView(sub);
-
         boolean liked = a.userDigged == 1;
         boolean collected = a.userCollected == 1;
-        int curRot = pages[curSlot] == null ? 0 : pages[curSlot].getRotationDegrees();
-        String rotText = curRot == 0 ? "画面旋转" : ("旋转 (" + curRot + "°)");
-        String[] entries = new String[]{
-                "播放与弹幕设置", rotText, "从头播放",
-                liked ? "取消点赞" : "点赞",
-                collected ? "取消收藏" : "收藏",
-                "作者主页"
+        boolean followed = a.authorFollowStatus == 1 || a.authorFollowStatus == 2;
+        boolean rootNavigation = host != null && host.hasRootNavigation();
+        String[] entries = {
+            "播放与弹幕设置","旋转画面","从头播放",
+            liked ? "取消点赞" : "点赞", collected ? "取消收藏" : "收藏", "作者主页",
+            followed ? "取消关注" : "关注", "分享",
+            rootNavigation ? "切换频道" : "返回上一级",
+            "作品详情","清屏","播放倍速","后退 5 秒","快进 5 秒"
         };
-        int[] icons = new int[]{
-                IconView.SLIDERS, IconView.REFRESH, IconView.PLAY_CIRCLE,
-                IconView.HEART, IconView.STAR, IconView.USER
-        };
-
-        LinearLayout row = null;
-        List<TextView> options = new ArrayList<>();
-        for (int i = 0; i < entries.length; i++) {
-            final int which = i;
-            if (i % 2 == 0) {
-                row = Ui.row(getContext());
-                row.setClipChildren(false);
-                panel.addView(row, Ui.margin(ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT, 0, i == 0 ? 0 : 10, 0, 0));
-            }
-            boolean marked = (i == 1 && curRot != 0) || (i == 3 && liked) || (i == 4 && collected);
-            final TextView b = menuOption(entries[i], icons[i], marked);
-            b.setId(View.generateViewId());
-            b.setOnClickListener(v -> activateMenu(which));
-            options.add(b);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(getContext(), 52), 1f);
-            lp.leftMargin = i % 2 == 0 ? 0 : Ui.dp(getContext(), 10);
-            row.addView(b, lp);
-        }
-        int cols = 2;
-        int total = options.size();
-        for (int i = 0; i < total; i++) {
-            TextView b = options.get(i);
-            int r = i / cols;
-            int c = i % cols;
-            b.setNextFocusLeftId(c > 0 ? options.get(i - 1).getId() : b.getId());
-            b.setNextFocusRightId(c < cols - 1 && i + 1 < total ? options.get(i + 1).getId() : b.getId());
-            b.setNextFocusUpId(r > 0 ? options.get(i - cols).getId() : b.getId());
-            b.setNextFocusDownId(i + cols < total ? options.get(i + cols).getId() : b.getId());
-        }
-
-        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(
-                Math.min(Ui.dp(getContext(), 760), getResources().getDisplayMetrics().widthPixels - Ui.dp(getContext(), 24)),
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        pp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        pp.bottomMargin = Ui.dp(getContext(), 12);
-        menu.addView(panel, pp);
-        addView(menu, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        Ui.enter(panel, 0, 24, 200);
-        final TextView firstOpt = options.get(0);
-        firstOpt.requestFocus();
-        firstOpt.post(() -> {
-            if (menu != null && !firstOpt.hasFocus()) {
-                firstOpt.setFocusableInTouchMode(true);
-                firstOpt.requestFocus();
-                firstOpt.setFocusableInTouchMode(false);
-            }
+        int[] icons = {IconView.SLIDERS,IconView.REFRESH,IconView.PLAY_CIRCLE,IconView.HEART,
+            IconView.STAR,IconView.USER,IconView.PLUS,IconView.SHARE,
+            rootNavigation ? IconView.HOME : IconView.BACK,IconView.COMMENT,IconView.HIDE_CONTROLS,
+            IconView.SPEED,IconView.REWIND,IconView.FAST_FORWARD};
+        WatchToolPanel panel = new WatchToolPanel(getContext(),entries,icons,this::activateMenu,() -> closeMenu(true));
+        int width = Math.max(1,Math.min(Ui.dp(getContext(),520),getWidth()-Ui.dp(getContext(),24)));
+        int height = Math.max(1,Math.min(Ui.dp(getContext(),540),getHeight()-Ui.dp(getContext(),48)));
+        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(width,height,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        pp.bottomMargin=Ui.dp(getContext(),12);
+        menu.addView(panel,pp);
+        menu.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob) -> {
+            int w=Math.max(1,Math.min(Ui.dp(getContext(),520),r-l-Ui.dp(getContext(),24)));
+            int h=Math.max(1,Math.min(Ui.dp(getContext(),540),b-t-Ui.dp(getContext(),48)));
+            FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams) panel.getLayoutParams();
+            if (lp.width!=w || lp.height!=h) { lp.width=w; lp.height=h; panel.setLayoutParams(lp); }
         });
+        addView(menu,new LayoutParams(-1,-1));
+        Ui.enter(panel,0,24,220);
         seekHudVisibility(false);
-    }
-
-    private TextView menuOption(String label, int iconType, boolean marked) {
-        final TextView b = Ui.action(getContext(), label, iconType, false);
-        b.setOnFocusChangeListener(null);
-        final Runnable paint = new Runnable() {
-            @Override public void run() {
-                Ui.tile(b, b.hasFocus(), marked, 14);
-            }
-        };
-        b.setOnFocusChangeListener((v, has) -> paint.run());
-        paint.run();
-        return b;
     }
 
     private void activateMenu(int which) {
         Aweme a = menuAweme;
+        if (menu == null || a == null || a != current()) { closeMenu(false); return; }
         switch (which) {
             case 0:
                 closeMenu(true);
@@ -1508,9 +1479,26 @@ public class FeedView extends FrameLayout {
                 closeMenu(false);
                 if (a != null && host != null) host.onOpenProfile(a);
                 break;
-            default:
-                closeMenu(true);
+            case 6: closeMenu(true); toggleFollow(); break;
+            case 7: closeMenu(true); shareCurrent(); break;
+            case 8: closeMenu(true); if (host!=null) host.onOpenNavigation(); break;
+            case 9: closeMenu(true); openComments(); break;
+            case 10: closeMenu(true); setClearScreen(true); break;
+            case 11: closeMenu(true); openSpeedPicker(); break;
+            case 12: closeMenu(true); if (pages[curSlot]!=null) pages[curSlot].seekBy(-5000L); break;
+            case 13: closeMenu(true); if (pages[curSlot]!=null) pages[curSlot].seekBy(5000L); break;
+            default: closeMenu(true);
         }
+    }
+
+    private void openSpeedPicker() {
+        if (current()==null || overlayOpen()) return;
+        android.app.Activity act=(android.app.Activity)getContext();
+        if (act.isFinishing() || act.isDestroyed()) return;
+        int selected=sessionSpeedLocked ? 3 : VideoPage.speedIndex();
+        ink.pengfei.douyin.ui.widget.AppDialog.choose(act,"播放倍速",null,VideoPage.SPEED_LABELS,
+                selected,null,k -> { sessionSpeedLocked=false; for(VideoPage p:pages) p.setSessionSpeedLocked(false);
+                    App.get().store().setSpeedIndex(k); refreshPlaybackSettings(); });
     }
 
     private void openComments() {
@@ -1519,7 +1507,8 @@ public class FeedView extends FrameLayout {
         if (menu != null) closeMenu(true);
         stopSeeking();
         hideSeekHud();
-        VideoPage curPage = pages[curSlot];
+        final VideoPage curPage = pages[curSlot];
+        if (curPage != null) curPage.setOverlayPinned(true);
         if (curPage != null && curPage.isChromeVisible()) {
             curPage.hideChromeImmediately(false);
         } else if (curPage != null && curPage.isInfoPreviewVisible()) {
@@ -1528,11 +1517,30 @@ public class FeedView extends FrameLayout {
         CommentDrawerView drawer = new CommentDrawerView(getContext(), a, new CommentDrawerView.Listener() {
             @Override public void onDismissed() {
                 commentDrawer = null;
-                if (!overlayOpen()) {
+                if (curPage != null) { curPage.setPanelViewport(0,0); curPage.setOverlayPinned(false); }
+                if (!overlayOpen() && playbackEnabled) {
                     requestFocus();
                     if (pages[curSlot] != null && current() == a) pages[curSlot].showInfoPreview();
                 }
                 advanceWhenReady();
+            }
+
+            @Override public void onViewportChanged(int width,int height) {
+                if (curPage != null && current()==a) curPage.setPanelViewport(width,height);
+            }
+            @Override public void onDetailAction(int action) {
+                if (current()!=a) return;
+                switch(action) {
+                    case 0: if(host!=null) host.onOpenProfile(a); break;
+                    case 1: toggleFollow(); break;
+                    case 2: toggleLike(); break;
+                    case 3: toggleCollect(); break;
+                    case 4: shareCurrent(); break;
+                    case 5:
+                        if(commentDrawer!=null) commentDrawer.dismissImmediately();
+                        openPlaybackSettings(0);
+                        break;
+                }
             }
 
             @Override public void onOpenUser(String secUid, String nickname) {
@@ -1547,6 +1555,7 @@ public class FeedView extends FrameLayout {
                 a.commentCount = total;
                 if (current() == a && pages[curSlot] != null) {
                     pages[curSlot].setDigg(a.diggCount, a.userDigged == 1);
+                        if (commentDrawer != null) commentDrawer.refreshPostHeader();
                 }
             }
 
@@ -1566,12 +1575,15 @@ public class FeedView extends FrameLayout {
         if (menu == null) return;
         removeView(menu);
         menu = null;
+        menuAweme = null;
         if (pages[curSlot] != null) {
             pages[curSlot].setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            pages[curSlot].setOverlayPinned(false);
+            if (playbackEnabled && !overlayOpen()) pages[curSlot].showInfoPreview();
         }
         seekHudVisibility(true);
         requestFocus();
-        if (resume && resumeAfterPanel && !advanceWhenReady()) pages[curSlot].play();
+
     }
 
     /** 合并后的播放与弹幕设置弹窗：一级菜单展示当前值，进入某项后在二级菜单里单选。 */
@@ -1627,6 +1639,8 @@ public class FeedView extends FrameLayout {
                         int cur = VideoPage.speedIndex();
                         ink.pengfei.douyin.ui.widget.AppDialog.options(act, "播放倍速", null,
                                 VideoPage.SPEED_LABELS, cur, cur, null, k -> {
+                                    sessionSpeedLocked=false;
+                                    for(VideoPage p:pages) p.setSessionSpeedLocked(false);
                                     App.get().store().setSpeedIndex(k);
                                     refreshPlaybackSettings();
                                     openPlaybackSettings(2);
@@ -1734,6 +1748,8 @@ public class FeedView extends FrameLayout {
     public void stop() {
         boolean wasEnabled = playbackEnabled;
         playbackEnabled = false;
+        if (menu != null) closeMenu(false);
+        if (commentDrawer != null) commentDrawer.dismissImmediately();
         cancelPendingPreload();
         cancelPendingControls();
         cancelSlideTransition();
@@ -1753,14 +1769,22 @@ public class FeedView extends FrameLayout {
         slotIndex[standbySlot] = -1;
     }
 
+    private void reconcileSpeedLock() {
+        if (sessionSpeedLocked && lockedAtSpeedIndex != VideoPage.speedIndex()) {
+            sessionSpeedLocked=false;
+            for (VideoPage p:pages) p.setSessionSpeedLocked(false);
+        }
+    }
+
     public void play() {
+        reconcileSpeedLock();
         playbackEnabled = true;
         if (advanceWhenReady()) return;
         if (waitingForNext == index && index >= 0 && App.get().store().autoNext()) {
             if (host != null) host.onNearEnd();
         } else if (index >= 0 && index < items.size()) {
             pages[curSlot].play();
-            pages[curSlot].showInfoPreview();
+            if (!overlayOpen()) pages[curSlot].showInfoPreview();
         }
         if (App.get().store().preload() && index >= 0 && index + 1 < items.size()) {
             schedulePreloadAround(index);
@@ -1789,10 +1813,12 @@ public class FeedView extends FrameLayout {
             cur.shareCount = updated.shareCount;
             pages[curSlot].setDigg(cur.diggCount, cur.userDigged == 1);
             pages[curSlot].setCollect(cur.collectCount, cur.userCollected == 1, false);
+                        if (commentDrawer != null) commentDrawer.refreshPostHeader();
         }
     }
 
     public void refreshPlaybackSettings() {
+        reconcileSpeedLock();
         for (VideoPage p : pages) {
             p.applySpeedSetting();
             p.applyRepeatSetting();
@@ -1807,6 +1833,9 @@ public class FeedView extends FrameLayout {
     }
 
     public void destroy() {
+        playbackEnabled=false;
+        if (menu != null) closeMenu(false);
+        if (commentDrawer != null) commentDrawer.dismissImmediately();
         cancelPendingPreload();
         cancelPendingControls();
         cancelSlideTransition();

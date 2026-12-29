@@ -1,6 +1,6 @@
 # NLdy
 
-NLdy 是基于原生 Android Java 与 AndroidX Media3 的第三方抖音客户端，面向手机竖屏触控体验。原 TV 版的播放、推荐、直播、关注、搜索、个人资料和多账号逻辑在此基础上适配；不再提供 TV 启动入口、遥控器快捷键、局域网遥控/投屏中转服务或云端应用更新检测。
+NLdy 是基于 Kotlin / Jetpack Compose 与 AndroidX Media3（保留既有 Java 播放与业务内核） 的第三方抖音客户端，面向手机竖屏触控体验。原 TV 版的播放、推荐、直播、关注、搜索、个人资料和多账号逻辑在此基础上适配；不再提供 TV 启动入口、遥控器快捷键、局域网遥控/投屏中转服务或云端应用更新检测。
 
 软件代码由 ChatGPT 辅助生成。
 
@@ -10,18 +10,20 @@ NLdy 是基于原生 Android Java 与 AndroidX Media3 的第三方抖音客户�
 
 ## UI 重构（Glasmio 参考）
 
-NLdy 保持原生 Java View 架构，统一深浅色、语义色、弹性控件、导航、分组内容、视频交互和 Sheet 几何，设计参数以用户提供的 Glasmio 源码为依据。玻璃表面由 NLdy 自有 `GlassMaterial` 实现；视频玻璃复用原低频帧取色并采用极小的预滤波采样，不依赖 Compose、AGSL、私有接口或额外权限。因原项目最低支持 API 23，此实现不是 Glasmio Compose 光学引擎的逐像素移植，无法保证与其真实折射完全一致。详细依据、限制和验证报告见 [玻璃 UI 设计说明](docs/GLASS_UI.md)。
+本次采用真正的 Kotlin + Jetpack Compose 渐进式迁移：播放控件、导航胶囊、详情头部与工具页使用 Compose，玻璃 Drawable 和播放氛围层由 Kotlin 实现。深浅色、胶囊几何、光边与层次仍以用户提供的 Glasmio 源码为材质依据，采用 NLdy 自有图标与颜色，不引入 Material 主题。Awe 提供内容优先、组合式播放控件与手势组织的功能参考，不复制其专有视觉素材。原有 Java Media3 播放、网络、账户及尚未迁移的浏览页面继续使用；这不是全工程纯 Kotlin，也不是 Glasmio 光学引擎的逐像素移植。详情见 [迁移说明](docs/COMPOSE_MIGRATION.md)。
 
 ## 手机端使用
 
 - 打开应用后选择账号或扫码登录，首次登录也可以游客体验推荐流。原有扫码认证协议不变，需要另一台设备扫描登录二维码。
-- 底部依次提供直播、关注、推荐、搜索、我的五个常驻入口，统一悬浮胶囊及选中透镜；保留系统导航边距。
-- 推荐流及从历史、搜索、收藏和作者主页进入的视频播放页：上下滑动切换视频，单击空白画面暂停/继续（为区分双击点赞，单击等待系统双击超时确认），双击视频仍然点赞。
-- 播放中长按画面左侧或右侧约四分之一区域的空白处临时 2× 播放，松手或手势取消恢复原先在播放设置中选择的倍速；控件区域优先响应原有操作，暂停时长按不会强制起播。
-- 拖动底部带圆形滑块的内缩进度条（实际触控区域 36dp），显示目标时间，松手跳到该位置；取消、多指打断不跳转。保留拖动前的暂停/播放状态；未就绪、无时长或不可定位的媒体不执行跳转。
-- 双指向外张开进入清屏，隐藏视频说明、右侧互动控件及相关渐变遮罩；双指缩合或系统返回可恢复。清屏在同一播放流切换视频时保留，进度条、弹幕原设置和导航入口不变。
-- 视频页系统状态栏背景透明，保留时间、电量及系统手势；推荐页底部应用导航与系统导航栏跟随视频底部取色，深色处理保证文字可读。独立视频页同步系统导航栏；SurfaceView 不支持取帧时回退封面/黑色。其他导航页面保持原主题。
-- 底部信息玻璃卡内点击头像进入作者主页；右侧集中式玻璃操作栏可关注、点赞、收藏、评论、分享及进入更多操作。评论在窄屏从底部打开，可点击空白、关闭按钮或下拉顶部手柄关闭；宽横向窗口采用侧边面板。
+- 非推荐播放页面底部提供直播、关注、推荐、搜索、我的五项导航；推荐播放时自动收起应用导航，点击「工具 → 切换频道」可直接切换，独立视频页工具可返回上一页。
+- 推荐流及从历史、搜索、收藏、作者主页进入的视频使用相同播放控件：底部作者、时间、点赞组合胶囊，右侧仅保留工具与详情入口。
+- 上下滑动切换视频，单击空白画面暂停/继续（单击等待系统双击超时），双击视频点赞。
+- 播放中长按左右四分之一区域临时 2×，松手恢复原速度；长按后向上滑并松手锁定当前播放流的 2×，通过倍速选择解除锁定；暂停时长按不强制起播。
+- 横向拖动底部胶囊按相对位置定位（按下不跳转），显示目标时间，松手才提交；取消、多指干扰不跳转，保留原播放/暂停状态。未就绪、无时长或不可定位的媒体不跳转。
+- 点击胶囊作者文字或详情按钮，或在胶囊内明显向上滑打开作品详情和评论；详情打开时调整视频可视区域并保持当前视频，不自动切换下一条。关闭后恢复原区域。窄屏采用底部面板，宽窗口采用侧面板。
+- 双指张开进入清屏，保留紧凑退出、时间、暂停及倍速控制；双指缩合或系统返回恢复，清屏状态在同一流切集时保留。
+- 工具菜单包含播放设置、画面旋转、从头播放、点赞、收藏、作者、关注、分享、频道/返回、详情、清屏、倍速、快进与快退。作者头像可直接打开个人主页。
+- 视频状态栏透明，保留时间、电量和系统手势；导航栏随视频取色，无法取样时回退封面/黑色。没有新增系统权限。
 - 直播上下滑动切换房间，点画面显示暂停、关注、指定房间及设置等触控入口；失败时可点击重试。
 - 搜索页支持手机键盘输入和历史关键词横向滑动；我的页面支持账号管理、历史、收藏和原播放设置。
 - 长按已保存的账号卡片可以移除账号；分享视频调用 Android 系统分享面板。
@@ -31,7 +33,7 @@ NLdy 保持原生 Java View 架构，统一深浅色、语义色、弹性控件�
 ## 环境与兼容性
 
 - Android 6.0（API 23）及以上，compileSdk 35、targetSdk 34。
-- Java 8 源码，构建使用 JDK 17、Gradle 8.9、Android Gradle Plugin 8.7.3、Android Build Tools 35.0.0。
+- Java 8 / Kotlin JVM 1.8 源码，Kotlin 2.0.21、Compose 1.7.6，构建使用 JDK 17、Gradle 8.9、Android Gradle Plugin 8.7.3、Android Build Tools 35.0.0。
 - 使用原生屏幕密度与系统字体比例、状态栏及导航栏，不再强制横屏或修改设备密度。支持常规全面屏和系统软键盘。
 - 保留原应用 ID `ink.pengfei.douyin`、本地配置及账号数据存储结构。原版本号 `2.0.6` / versionCode 2006 保持不变。若发布新版本请同步更新 `build.gradle` 与 `build.sh` 的默认版本值、或设置对应环境变量。
 - 只有使用相同应用 ID、相同签名密钥且版本号允许时才能覆盖安装并保留原数据。不同签名无法直接替换。
@@ -44,7 +46,7 @@ NLdy 保持原生 Java View 架构，统一深浅色、语义色、弹性控件�
 ### 先在 Actions 测试构建（推荐）
 
 1. 在 GitHub 仓库的 **Actions** 页面选择 **NLdy Release**。
-2. 点击 **Run workflow**。工作流会安装 JDK、SDK、Gradle，执行静态检查、播放手势 JVM 回归测试并构建 Release APK。
+2. 点击 **Run workflow**。工作流会安装 JDK、SDK、Gradle，执行静态检查、既有播放与材质 JVM 回归测试、Kotlin 手势策略 JUnit 测试并构建 Release APK。
 3. 构建成功后，在该次运行页面的 Artifacts 下载 `NLdy-release-apk`；内含 APK，同时可下载用于排查混淆崩溃的 `NLdy-release-mapping`。
 4. 无发布签名时，手动测试构建使用 Android 调试签名（仍然是非 debug、已开启 R8 Full 的 Release 构建），只供测试，不应拿去正式发行。每次使用临时密钥可能导致无法覆盖安装。
 
@@ -102,7 +104,7 @@ Release 启用 `android.enableR8.fullMode=true`、`minifyEnabled true`、`shrink
 
 ## 验证说明
 
-本次 UI 重构已通过全部 58 个 Java 文件的 Java 8 语法解析、资源 XML/清单与 R8 配置静态检查、42 项原播放手势与定位回归检查，以及 94 项玻璃颜色、采样索引、窄屏/宽屏评论 Sheet 几何检查。当前工作环境只有 JDK，缺少 Gradle、Android SDK 与模拟器，无法执行真正的 assembleRelease、R8 或设备安装运行；首次提交后必须通过 GitHub Actions 构建，并按 [测试清单](docs/TESTING.md) 进行真机验证。
+本次迁移已通过 57 个 Java 文件的 Java 8 语法解析、8 个 Kotlin 文件及接入点静态检查、清单与资源 XML/R8 配置校验、42 项原播放手势与定位回归以及 95 项材质计算回归。新增的 Kotlin 播放控件手势、倍速锁定、布局边界 JUnit 测试已经加入 testReleaseUnitTest。当前工作环境没有 Gradle 8.9、Android SDK、Kotlin 编译器及模拟器，因此尚未执行 Kotlin/Compose 类型编译、该 JUnit 测试或 R8 Release 实际构建，未生成已验证 APK。请首先手动运行 GitHub Actions，再按 [测试清单](docs/TESTING.md) 真机验证。
 
 诊断日志沿用原内部路径和标签，参见 [调试指南](docs/DEBUG.md)。
 
@@ -113,7 +115,7 @@ Release 启用 `android.enableR8.fullMode=true`、`minifyEnabled true`、`shrink
 - **[@benjamin1108](https://github.com/benjamin1108)**（[PR #11](https://github.com/Amor5207/douyin-tv/pull/11)）：贡献了 YouTube TV 风格冷启动选号与多账号免密切换、TicketGuard 认证推荐流、云端历史去重、原生 HUD 交互与播放进度记忆等核心思路与实现。
 - **[@clxiny](https://github.com/clxiny)**（[PR #9](https://github.com/Amor5207/douyin-tv/pull/9)）：贡献了关注博主与指定直播间直达播放功能，以及窗口自适应缩放修复。
 - **[@ForthgoerGa](https://github.com/ForthgoerGa)**（[PR #5](https://github.com/Amor5207/douyin-tv/pull/5) / [PR #6](https://github.com/Amor5207/douyin-tv/pull/6) / [PR #7](https://github.com/Amor5207/douyin-tv/pull/7)）：贡献了 HEVC/4K 硬件解码、SurfaceView 播放优化、原搜索基础框架、推荐流持久化去重与签名观看历史上报。
-- **Glasmio**（NEORUAA，Apache-2.0）：用户提供的视觉规范、设计参考与材质角色；本项目使用独立 Java 实现，不打包 Glasmio 的 Compose 库或 Apple 参考素材。
+- **Glasmio**（NEORUAA，Apache-2.0）：用户提供的视觉规范、设计参考与材质角色；本项目使用独立 Kotlin / Compose 实现，不打包 Glasmio 的 Compose 库或 Apple 参考素材。
 - **[AndroidX Media3 (ExoPlayer)](https://github.com/androidx/media)**：提供稳定高效的视频与直播流硬件解码播放内核。
 - **[ZXing](https://github.com/zxing/zxing)**：提供本地轻量二维码生成能力（扫码登录）。
 

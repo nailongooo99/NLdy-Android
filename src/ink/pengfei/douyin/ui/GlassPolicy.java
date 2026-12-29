@@ -16,7 +16,7 @@ public final class GlassPolicy {
         int availableWidth = Math.max(1,width-2*margin);
         int availableHeight = Math.max(1,height-2*margin);
         boolean side = width >= Math.round(600*density) && width > height;
-        int w = side ? Math.min(Math.round(440*density), availableWidth) : availableWidth;
+        int w = side ? Math.min(Math.round(440*density), Math.min(availableWidth, Math.max(1,width/2))) : availableWidth;
         int h = side ? availableHeight : Math.min(availableHeight,
                 Math.max(Math.round(220*density), Math.round(height*.66f)));
         return new SheetSize(Math.max(1,w),Math.max(1,h),side);
