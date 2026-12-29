@@ -210,8 +210,8 @@ public class MainActivity extends androidx.activity.ComponentActivity implements
         center.addView(Ui.brandIcon(this, 56), Ui.lp(Ui.dp(this, 56), Ui.dp(this, 56)));
         TextView name = Ui.wordmark(this, 22);
         center.addView(name, Ui.margin(-2, -2, 0, Ui.dp(this, 14), 0, Ui.dp(this, 24)));
-        loadingSpinner = new ProgressBar(this);
-        loadingSpinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.PRIMARY));
+        loadingSpinner = Ui.progress(this, Ui.PRIMARY);
+
         center.addView(loadingSpinner, Ui.lp(Ui.dp(this, 32), Ui.dp(this, 32)));
         loadingText = Ui.text(this, "", 13, Ui.TEXT_3, false);
         loadingText.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 12));

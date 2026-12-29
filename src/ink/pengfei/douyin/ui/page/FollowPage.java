@@ -189,8 +189,8 @@ public class FollowPage extends ShellPage {
         LinearLayout.LayoutParams sumLp = Ui.margin(0, -2, Ui.dp(c, 12), 0, 0, 0);
         sumLp.weight = 1f;
         fh.addView(feedSummary, sumLp);
-        feedSpinner = new ProgressBar(c);
-        feedSpinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.PRIMARY));
+        feedSpinner = Ui.progress(c, Ui.PRIMARY);
+
         feedSpinner.setVisibility(GONE);
         fh.addView(feedSpinner, Ui.lp(Ui.dp(c, 20), Ui.dp(c, 20)));
         col.addView(fh, Ui.margin(-1, -2, 0, 0, 0, Ui.dp(c, 14)));
@@ -469,7 +469,7 @@ public class FollowPage extends ShellPage {
         box.setBackground(Ui.roundStroke(c, Ui.SURFACE, 14, Ui.SEPARATOR, 1));
 
         RoundFrame av = RoundFrame.circle(c);
-        av.setBackgroundColor(0xFFFF4245);
+        av.setBackgroundColor(Ui.ACCENT);
         av.setPadding(Ui.dp(c, 2), Ui.dp(c, 2), Ui.dp(c, 2), Ui.dp(c, 2));
         ImageView img = new ImageView(c);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -484,7 +484,7 @@ public class FollowPage extends ShellPage {
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView badge = Ui.bold(c, "LIVE", 10, Color.WHITE);
         Ui.padding(badge, 5, 1, 5, 1);
-        badge.setBackground(Ui.pill(c, 0xFFFF4245));
+        badge.setBackground(Ui.pill(c, Ui.ACCENT));
         top.addView(badge, Ui.margin(-2, -2, 0, 0, Ui.dp(c, 6), 0));
         final TextView nick = Ui.ellipsis(c, room.nick.isEmpty() ? "直播中" : room.nick, 14, Ui.TEXT, 1);
         nick.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -539,7 +539,7 @@ public class FollowPage extends ShellPage {
             if (avWrap instanceof FrameLayout && ((FrameLayout) avWrap).getChildCount() >= 2) {
                 View ring = ((FrameLayout) avWrap).getChildAt(0);
                 View pill = ((FrameLayout) avWrap).getChildAt(1);
-                ring.setBackgroundColor(live != null ? 0xFFFF4245 : Ui.SURFACE);
+                ring.setBackgroundColor(live != null ? Ui.ACCENT : Ui.SURFACE);
                 pill.setVisibility(live != null ? VISIBLE : GONE);
             }
         }
@@ -564,7 +564,7 @@ public class FollowPage extends ShellPage {
 
         FrameLayout avWrap = new FrameLayout(c);
         RoundFrame av = RoundFrame.circle(c);
-        av.setBackgroundColor(initialLive != null ? 0xFFFF4245 : Ui.SURFACE);
+        av.setBackgroundColor(initialLive != null ? Ui.ACCENT : Ui.SURFACE);
         Ui.padding(av, 2, 2, 2, 2);
         ImageView img = new ImageView(c);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -574,7 +574,7 @@ public class FollowPage extends ShellPage {
 
         TextView pill = Ui.bold(c, "LIVE", 9, Color.WHITE);
         Ui.padding(pill, 4, 1, 4, 1);
-        pill.setBackground(Ui.pill(c, 0xFFFF4245));
+        pill.setBackground(Ui.pill(c, Ui.ACCENT));
         pill.setVisibility(initialLive != null ? VISIBLE : GONE);
         FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         avWrap.addView(pill, pp);

@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,6 +19,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import ink.pengfei.douyin.ui.IconView
 import ink.pengfei.douyin.ui.Ui
+import ink.pengfei.douyin.ui.GlasmioTokens
 
 /** Real callbacks into the existing FeedView, not simulated tool entries. */
 class WatchToolPanel(context: Context, private val labels:Array<String>, private val icons:IntArray,
@@ -45,8 +45,8 @@ class WatchToolPanel(context: Context, private val labels:Array<String>, private
             labels.indices.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     row.forEach { i ->
-                        Row(Modifier.weight(1f).heightIn(min=54.dp).clip(RoundedCornerShape(24.dp))
-                            .background(Color(0x1FFFFFFF)).clickable(role=Role.Button,onClick={picker.pick(i)})
+                        Row(Modifier.weight(1f).heightIn(min=54.dp).clip(GlassShape(GlasmioTokens.REGULAR_RADIUS.dp))
+                            .background(Color(Ui.VIDEO_FILL)).clickable(role=Role.Button,onClick={picker.pick(i)})
                             .padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
                             GlassIcon(icons.getOrElse(i){IconView.MORE},0xFFFFFFFF.toInt())
                             Spacer(Modifier.width(8.dp))

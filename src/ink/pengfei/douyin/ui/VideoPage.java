@@ -396,10 +396,10 @@ public class VideoPage extends FrameLayout {
         danmaku.setTopInsetPx(Ui.dp(c, 6));
         addView(danmaku, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        spinner = new ProgressBar(c);
+        spinner = Ui.progress(c, Ui.VIDEO_TEXT);
         LayoutParams sp = new LayoutParams(Ui.dp(c, 36), Ui.dp(c, 36));
         sp.gravity = Gravity.CENTER;
-        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.VIDEO_TEXT));
+
         spinner.setVisibility(GONE);
         addView(spinner, sp);
 
@@ -440,15 +440,15 @@ public class VideoPage extends FrameLayout {
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.setPadding(Ui.dp(getContext(), 32), Ui.dp(getContext(), 24),
                 Ui.dp(getContext(), 32), Ui.dp(getContext(), 24));
-        col.setBackground(Ui.roundStroke(getContext(), Ui.SURFACE, 18, Ui.SEPARATOR, 1));
-        errorTitle = Ui.bold(getContext(), "这段视频暂时播不了", 18, Ui.TEXT);
-        errorHint = Ui.text(getContext(), "上下滑动切换视频", 13, Ui.TEXT_3, false);
+        col.setBackground(Ui.glass(getContext(), 26, true, false));
+        errorTitle = Ui.bold(getContext(), "这段视频暂时播不了", 17, Ui.VIDEO_TEXT);
+        errorHint = Ui.text(getContext(), "上下滑动切换视频", 13, Ui.VIDEO_MUTED, false);
         errorHint.setPadding(0, Ui.dp(getContext(), 8), 0, Ui.dp(getContext(), 16));
-        TextView retry = Ui.text(getContext(), "重新加载", 14, Ui.ACCENT_TEXT, true);
+        TextView retry = Ui.text(getContext(), "重新加载", 15, Ui.VIDEO_ACCENT, true);
         retry.setGravity(Gravity.CENTER);
         retry.setPadding(Ui.dp(getContext(), 22), Ui.dp(getContext(), 9),
                 Ui.dp(getContext(), 22), Ui.dp(getContext(), 9));
-        retry.setBackground(Ui.pill(getContext(), Ui.TINT_PRIMARY));
+        retry.setBackground(Ui.pill(getContext(), Ui.VIDEO_FILL));
         retry.setClickable(true);
         retry.setFocusable(false);
         retry.setOnClickListener(v -> retryCurrent());

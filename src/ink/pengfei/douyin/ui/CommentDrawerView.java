@@ -172,7 +172,7 @@ public class CommentDrawerView extends FrameLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         View divider = new View(c);
-        divider.setBackgroundColor(0x2BFFFFFF);
+        divider.setBackgroundColor(Ui.VIDEO_SEPARATOR);
         panel.addView(divider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Ui.dp(c, 1))));
 
@@ -374,7 +374,7 @@ public class CommentDrawerView extends FrameLayout {
         h.repliesSection.setClipToPadding(false);
 
         View guideLine = new View(c);
-        guideLine.setBackground(Ui.round(c, 0x36F6F4EF, 2));
+        guideLine.setBackground(Ui.round(c, Ui.VIDEO_SEPARATOR, 2));
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(Ui.dp(c, 2), ViewGroup.LayoutParams.MATCH_PARENT);
         glp.leftMargin = Ui.dp(c, 16);
         glp.rightMargin = Ui.dp(c, 10);
@@ -445,9 +445,9 @@ public class CommentDrawerView extends FrameLayout {
         final Runnable paint = () -> {
             boolean f = card.hasFocus();
             if (f) {
-                card.setBackground(Ui.roundStroke(c, 0x24F6F4EF, isReply ? 11 : 14, Ui.FOCUS_RING, 1.6f));
+                card.setBackground(Ui.roundStroke(c, Ui.VIDEO_FILL, isReply ? 11 : 14, Ui.VIDEO_ACCENT, 1.6f));
             } else {
-                card.setBackground(Ui.round(c, isReply ? 0x10FFFFFF : 0x16FFFFFF, isReply ? 11 : 14));
+                card.setBackground(Ui.round(c, isReply ? Ui.VIDEO_FILL : Ui.VIDEO_FILL, isReply ? 11 : 14));
             }
         };
         paint.run();
@@ -456,7 +456,7 @@ public class CommentDrawerView extends FrameLayout {
         // 头像
         int avatarDp = isReply ? 22 : 30;
         RoundFrame avatarBox = RoundFrame.circle(c);
-        avatarBox.setBackgroundColor(0xFF3A3A3C);
+        avatarBox.setBackgroundColor(Ui.VIDEO_AVATAR);
         String nick = item.userName == null || item.userName.isEmpty() ? "抖" : item.userName;
         String initial = nick.substring(0, nick.offsetByCodePoints(0, 1));
         TextView initTv = Ui.bold(c, initial, isReply ? 10 : 12, 0xFFFFFFFF);
@@ -479,7 +479,7 @@ public class CommentDrawerView extends FrameLayout {
         // 第一行：昵称 + 作者/置顶标签 + 点赞数
         LinearLayout nameRow = Ui.row(c);
         nameRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView nameTv = Ui.text(c, item.userName, isReply ? 12f : 12.5f, 0xC8FFFFFF, true);
+        TextView nameTv = Ui.text(c, item.userName, isReply ? 12f : 12.5f, Ui.VIDEO_MUTED, true);
         nameTv.setSingleLine(true);
         nameTv.setEllipsize(TextUtils.TruncateAt.END);
         nameTv.setMaxWidth(Ui.dp(c, isReply ? 150 : 185));
@@ -490,13 +490,13 @@ public class CommentDrawerView extends FrameLayout {
                     Ui.margin(-2, -2, Ui.dp(c, 6), 0, 0, 0));
         }
         if (item.pinned && !isReply) {
-            nameRow.addView(makeTagBadge(c, "置顶", 0x24F6F4EF, 0xFFFFFFFF),
+            nameRow.addView(makeTagBadge(c, "置顶", Ui.VIDEO_FILL, 0xFFFFFFFF),
                     Ui.margin(-2, -2, Ui.dp(c, 5), 0, 0, 0));
         }
 
         nameRow.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
         if (item.diggCount > 0) {
-            int likeColor = item.diggCount >= 1000 ? 0xFFFF7A90 : 0x8CFFFFFF;
+            int likeColor = item.diggCount >= 1000 ? Ui.VIDEO_ACCENT : Ui.VIDEO_MUTED;
             TextView diggTv = Ui.text(c, "♥ " + Ui.count(item.diggCount), 11f, likeColor, false);
             nameRow.addView(diggTv, Ui.margin(-2, -2, Ui.dp(c, 6), 0, 0, 0));
         }
@@ -504,7 +504,7 @@ public class CommentDrawerView extends FrameLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // 第二行：评论内容
-        TextView contentTv = Ui.text(c, "", isReply ? 13f : 14f, 0xF5FFFFFF, false);
+        TextView contentTv = Ui.text(c, "", isReply ? 13f : 14f, Ui.VIDEO_TEXT, false);
         contentTv.setLineSpacing(Ui.dp(c, 3.5f), 1f);
         contentTv.setMaxLines(12);
         contentTv.setEllipsize(TextUtils.TruncateAt.END);
@@ -523,12 +523,12 @@ public class CommentDrawerView extends FrameLayout {
         // 第三行：时间 · IP属地 + 作者赞过 + 展开回复提示
         LinearLayout metaRow = Ui.row(c);
         metaRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView metaTv = Ui.text(c, formatMeta(item), 11f, 0x85FFFFFF, false);
+        TextView metaTv = Ui.text(c, formatMeta(item), 11f, Ui.VIDEO_MUTED, false);
         metaTv.setSingleLine(true);
         metaRow.addView(metaTv, Ui.lp(-2, -2));
 
         if (item.authorDigged) {
-            metaRow.addView(makeTagBadge(c, "作者赞过", 0x26FF4D6D, 0xFFFF859D),
+            metaRow.addView(makeTagBadge(c, "作者赞过", Ui.alpha(Ui.VIDEO_ACCENT,38), Ui.VIDEO_ACCENT),
                     Ui.margin(-2, -2, Ui.dp(c, 6), 0, 0, 0));
         }
 
@@ -686,7 +686,7 @@ public class CommentDrawerView extends FrameLayout {
     }
 
     private static TextView makeReplyActionPill(Context c, String label, boolean accentText) {
-        final TextView tv = Ui.text(c, label, 11.5f, accentText ? 0xFFFFFFFF : Ui.TEXT_2, true);
+        final TextView tv = Ui.text(c, label, 11.5f, accentText ? 0xFFFFFFFF : Ui.VIDEO_MUTED, true);
         tv.setGravity(Gravity.CENTER);
         tv.setSingleLine(true);
         tv.setFocusable(true);
@@ -695,8 +695,8 @@ public class CommentDrawerView extends FrameLayout {
         Ui.padding(tv, 12, 0, 12, 0);
         final Runnable paint = () -> {
             boolean f = tv.hasFocus();
-            tv.setBackground(Ui.pill(c, f ? 0xFFFFFFFF : 0x1AFFFFFF));
-            tv.setTextColor(f ? 0xFF000000 : (accentText ? 0xFFFFFFFF : 0xCCFFFFFF));
+            tv.setBackground(Ui.pill(c, f ? 0xFFFFFFFF : Ui.VIDEO_FILL));
+            tv.setTextColor(f ? 0xFF000000 : (accentText ? 0xFFFFFFFF : Ui.VIDEO_MUTED));
             tv.setTypeface(Typeface.defaultFromStyle(f || accentText ? Typeface.BOLD : Typeface.NORMAL));
         };
         paint.run();
@@ -710,17 +710,17 @@ public class CommentDrawerView extends FrameLayout {
         LinearLayout box = Ui.row(c);
         box.setGravity(Gravity.CENTER);
         Ui.padding(box, 12, large ? 48 : 14, 12, large ? 48 : 14);
-        ProgressBar bar = new ProgressBar(c);
-        bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.PRIMARY));
+        ProgressBar bar = Ui.progress(c, Ui.VIDEO_TEXT);
+
         box.addView(bar, Ui.margin(Ui.dp(c, 20), Ui.dp(c, 20), 0, 0, Ui.dp(c, 10), 0));
-        box.addView(Ui.text(c, text, 12.5f, Ui.TEXT_3, false), Ui.lp(-2, -2));
+        box.addView(Ui.text(c, text, 12.5f, Ui.VIDEO_MUTED, false), Ui.lp(-2, -2));
         footerBox.addView(box, Ui.lp(-1, -2));
     }
 
     private void renderFooterHint(String text) {
         Context c = getContext();
         footerBox.removeAllViews();
-        TextView tv = Ui.text(c, text, 11.5f, Ui.TEXT_3, false);
+        TextView tv = Ui.text(c, text, 11.5f, Ui.VIDEO_MUTED, false);
         tv.setGravity(Gravity.CENTER);
         Ui.padding(tv, 12, 12, 12, 8);
         footerBox.addView(tv, Ui.lp(-1, -2));
@@ -740,9 +740,8 @@ public class CommentDrawerView extends FrameLayout {
         LinearLayout box = Ui.column(c);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         Ui.padding(box, 16, 56, 16, 36);
-        box.addView(Ui.text(c, msg, 13.5f, Ui.TEXT_2, false));
-        TextView retry = Ui.action(c, "重试", IconView.REFRESH, false);
-        retry.setOnClickListener(v -> loadFirstPage());
+        box.addView(Ui.text(c, msg, 13.5f, Ui.VIDEO_MUTED, false));
+        TextView retry = Ui.overlayControlButton(c, "重试", "重新加载评论", IconView.REFRESH, this::loadFirstPage);
         box.addView(retry, Ui.margin(Ui.dp(c, 132), Ui.dp(c, 40), 0, Ui.dp(c, 14), 0, 0));
         footerBox.addView(box, Ui.lp(-1, -2));
         panel.setFocusable(false);
@@ -755,7 +754,7 @@ public class CommentDrawerView extends FrameLayout {
         LinearLayout box = Ui.column(c);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         Ui.padding(box, 16, 64, 16, 36);
-        box.addView(Ui.text(c, msg, 13.5f, Ui.TEXT_3, false));
+        box.addView(Ui.text(c, msg, 13.5f, Ui.VIDEO_MUTED, false));
         TextView closeBtn = makeReplyActionPill(c, "收起评论区", false);
         closeBtn.setOnClickListener(v -> dismiss());
         box.addView(closeBtn, Ui.margin(-2, Ui.dp(c, 36), 0, Ui.dp(c, 16), 0, 0));

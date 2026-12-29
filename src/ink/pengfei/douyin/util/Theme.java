@@ -10,16 +10,6 @@ import android.view.Window;
 import android.view.WindowManager;
 
 public final class Theme {
-    public static final int RED = 0xFFFF4245;
-    public static final int CYAN = 0xFF25F4EE;
-    public static final int DARK_BG = 0xFF0B0B0F;
-    public static final int DARK_CARD = 0xFF17171E;
-    public static final int DARK_TEXT = 0xFFF4F4F7;
-    public static final int DARK_SUB = 0xFF9B9BA5;
-    private static final int BG = 0xFF0E0E12;
-    private static final int LINE = 0xFF2A2A33;
-    private static final int SOFT = 0xFF23232C;
-
     private Theme() {}
 
     public static int bg(Context c) { return ink.pengfei.douyin.ui.Ui.BG; }
@@ -43,7 +33,7 @@ public final class Theme {
             flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         } else if (light) {
             // API 23–25 cannot render dark navigation-button icons.
-            w.setNavigationBarColor(0xFF090A0D);
+            w.setNavigationBarColor(android.graphics.Color.BLACK);
         }
         w.getDecorView().setSystemUiVisibility(flags);
     }

@@ -4,15 +4,22 @@ import android.content.Context
 import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import ink.pengfei.douyin.ui.GlasmioTokens
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -40,24 +47,33 @@ class GlassDockView(context: Context, private val onTab: OnTab) : FrameLayout(co
     }
     fun setSelection(value: Int) { selectedTab=value.coerceIn(labels.indices) }
     @Composable private fun DockContent() {
-        val dark=Ui.dark()
-        Row(Modifier.fillMaxSize().padding(5.dp),verticalAlignment=Alignment.CenterVertically) {
-            labels.forEachIndexed { i,label ->
-                val active=selectedTab==i
-                val shape=RoundedCornerShape(28.dp)
-                var panel=Modifier.weight(1f).fillMaxHeight().clip(shape)
-                if(active) panel=panel.background(Brush.verticalGradient(
-                    listOf(Color(if(dark) 0x45FFFFFF else 0xD0FFFFFF.toInt()),Color(if(dark) 0x1AFFFFFF else 0xFFE5E5EA.toInt()))))
-                    .border(0.6.dp,Color(if(dark) 0x75FFFFFF else 0xC0FFFFFF.toInt()),shape)
-                Column(panel.clickable(role=Role.Tab,onClick={
-                    if(i!=selectedTab) performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                    onTab.select(i)
-                }).semantics { selected=active },
-                    horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                    val fg=if(active) Ui.TEXT else Ui.TEXT_2
-                    GlassIcon(icons[i],fg)
-                    Spacer(Modifier.height(3.dp))
-                    GlassText(label,11,Color(fg),active)
+        val palette=Ui.palette()
+        BoxWithConstraints(Modifier.fillMaxSize().padding(GlasmioTokens.NAV_LENS_INSET.dp)) {
+            val slot=maxWidth/labels.size
+            val lensOffset by animateDpAsState(slot*selectedTab,
+                spring(dampingRatio=.8f, stiffness=Spring.StiffnessLow),label="Glasmio tab lens")
+            // Glasmio's non-refraction tab indicator is a 10% semantic capsule.
+            Box(Modifier.offset(x=lensOffset).width(slot).fillMaxHeight()
+                .clip(CircleShape).background(Color(palette.restingLens)))
+            Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically) {
+                labels.forEachIndexed { i,label ->
+                    val active=selectedTab==i
+                    Column(Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
+                        .clickable(role=Role.Tab,onClick={
+                            if(i!=selectedTab) performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                            onTab.select(i)
+                        }).semantics { selected=active },
+                        horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                        Box(Modifier.size(GlasmioTokens.NAV_ICON_SLOT.dp),contentAlignment=Alignment.Center) {
+                            GlassIcon(icons[i],if(active) palette.accent else palette.content,
+                                size=GlasmioTokens.NAV_ICON_INK)
+                        }
+                        Spacer(Modifier.height(1.dp))
+                        BasicText(label,style=TextStyle(color=Color(palette.content),
+                            fontSize=GlasmioTokens.NAV_LABEL_SIZE.sp,lineHeight=13.sp,
+                            fontWeight=if(active) FontWeight(590) else FontWeight.Medium),
+                            maxLines=1,overflow=TextOverflow.Ellipsis)
+                    }
                 }
             }
         }

@@ -211,7 +211,7 @@ public class MePage extends ShellPage {
 
         RoundFrame portrait = RoundFrame.circle(c);
         portrait.setBackgroundColor(Ui.PRIMARY);
-        nameInitial = Ui.bold(c, "", 28, Ui.ON_ACCENT);
+        nameInitial = Ui.bold(c, "", 28, Ui.ON_FOCUS);
         nameInitial.setGravity(Gravity.CENTER);
         portrait.addView(nameInitial, new FrameLayout.LayoutParams(-1, -1));
         accountAvatar = new ImageView(c);
@@ -255,7 +255,7 @@ public class MePage extends ShellPage {
                 logged ? "退出" : "登录",
                 logged ? "退出登录或移除账号" : "扫码登录", false, false,
                 () -> { if (logged()) confirmLogout(); else host.openLogin(); });
-        sessionButton.setFocusColor(logged ? 0xFFFF4D4F : 0);
+        sessionButton.setFocusColor(logged ? Ui.destructive() : 0);
         sessionButton.setId(View.generateViewId());
         if (switchAccountButton != null) {
             switchAccountButton.setNextFocusLeftId(switchAccountButton.getId());
@@ -382,7 +382,7 @@ public class MePage extends ShellPage {
                 tabLabels[i].setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
                 if (tabLines[i] != null) tabLines[i].setVisibility(View.INVISIBLE);
             } else {
-                tab.setBackground(active ? Ui.glass(c, 100, false, true) : null);
+                tab.setBackground(active ? Ui.pill(c, Ui.palette().restingLens) : null);
                 tabLabels[i].setTextColor(active ? Ui.TEXT : Ui.TEXT_2);
                 tabLabels[i].setTypeface(Typeface.defaultFromStyle(
                         active ? Typeface.BOLD : Typeface.NORMAL));

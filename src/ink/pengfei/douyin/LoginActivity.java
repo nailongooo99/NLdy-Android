@@ -358,17 +358,17 @@ public class LoginActivity extends Activity {
         FrameLayout circle = new FrameLayout(this);
         circle.setBackground(Ui.round(this, Ui.PRIMARY, 30));
         IconView check = new IconView(this, IconView.CHECK, 30);
-        check.setColor(Ui.ON_ACCENT);
+        check.setColor(Ui.ON_FOCUS);
         circle.addView(check, new FrameLayout.LayoutParams(
                 Ui.dp(this, 30), Ui.dp(this, 30), Gravity.CENTER));
         mask.addView(circle, Ui.lp(Ui.dp(this, 60), Ui.dp(this, 60)));
 
-        scannedTitle = Ui.text(this, "已扫码", 20, 0xFF1C1C1E, true);
+        scannedTitle = Ui.text(this, "已扫码", 20, ink.pengfei.douyin.ui.GlasmioTokens.LIGHT.content, true);
         LinearLayout.LayoutParams okLp = Ui.lp(-2, -2);
         okLp.topMargin = Ui.dp(this, 14);
         mask.addView(scannedTitle, okLp);
 
-        scannedHint = Ui.text(this, "请在手机上点击「确认登录」", 14, 0xFF6E6E73, false);
+        scannedHint = Ui.text(this, "请在手机上点击「确认登录」", 14, ink.pengfei.douyin.ui.GlasmioTokens.LIGHT.secondary, false);
         scannedHint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hintLp = Ui.lp(-2, -2);
         hintLp.topMargin = Ui.dp(this, 6);
@@ -506,10 +506,10 @@ public class LoginActivity extends Activity {
         backQrBtn.setGravity(Gravity.CENTER);
         backQrBtn.setFocusable(true);
         if (android.os.Build.VERSION.SDK_INT >= 26) backQrBtn.setDefaultFocusHighlightEnabled(false);
-        backQrBtn.setBackground(Ui.round(this, Ui.FILL, 14));
+        backQrBtn.setBackground(Ui.round(this, Ui.FILL, 16));
         backQrBtn.setOnFocusChangeListener((v, f) -> {
-            v.setBackground(f ? Ui.roundStroke(this, Ui.SURFACE_2, 14, Ui.PRIMARY, 2)
-                    : Ui.round(this, Ui.FILL, 14));
+            v.setBackground(f ? Ui.roundStroke(this, Ui.SURFACE_2, 16, Ui.FOCUS_RING, 1)
+                    : Ui.round(this, Ui.FILL, 16));
             ((TextView) v).setTextColor(f ? Ui.TEXT : Ui.TEXT_2);
         });
         backQrBtn.setOnClickListener(v -> {
@@ -520,7 +520,7 @@ public class LoginActivity extends Activity {
         bql.topMargin = Ui.dp(this, 12);
         box.addView(backQrBtn, bql);
 
-        mfaError = Ui.text(this, "", 13, 0xFFFF7A7A, false);
+        mfaError = Ui.text(this, "", 13, Ui.destructive(), false);
         mfaError.setGravity(Gravity.CENTER_HORIZONTAL);
         mfaError.setVisibility(View.GONE);
         LinearLayout.LayoutParams el = Ui.lp(-1, -2);
@@ -533,7 +533,7 @@ public class LoginActivity extends Activity {
     private EditText buildNumericInput(String hint, int maxLen) {
         EditText e = new EditText(this);
         e.setHint(hint);
-        e.setTextSize(18);
+        Ui.applyTextPreset(e,17,false);
         e.setTextColor(Ui.TEXT);
         e.setHintTextColor(Ui.TEXT_4);
         e.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -561,8 +561,8 @@ public class LoginActivity extends Activity {
 
     private void paintField(View row, boolean focused) {
         row.setBackground(focused
-                ? Ui.roundStroke(this, Ui.SURFACE_2, 14, Ui.PRIMARY, 2)
-                : Ui.round(this, Ui.FILL, 14));
+                ? Ui.roundStroke(this, Ui.SURFACE_2, 16, Ui.FOCUS_RING, 1)
+                : Ui.round(this, Ui.FILL, 16));
     }
 
     private void paintResend() {
@@ -572,19 +572,19 @@ public class LoginActivity extends Activity {
         mfaResendBtn.setText(mfaSending ? "发送中…" : (mfaCooldown > 0 ? (mfaCooldown + "s") : "重新发送"));
         if (waiting) {
             mfaResendBtn.setBackground(focused
-                    ? Ui.roundStroke(this, Ui.SURFACE_2, 14, Ui.PRIMARY, 2)
-                    : Ui.round(this, Ui.FILL, 14));
+                    ? Ui.roundStroke(this, Ui.SURFACE_2, 16, Ui.FOCUS_RING, 1)
+                    : Ui.round(this, Ui.FILL, 16));
             mfaResendBtn.setTextColor(Ui.TEXT_3);
         } else {
             mfaResendBtn.setBackground(focused ? Ui.pill(this, Ui.PRIMARY) : Ui.glass(this, 100, false, false));
-            mfaResendBtn.setTextColor(focused ? Ui.ON_ACCENT : Ui.PRIMARY);
+            mfaResendBtn.setTextColor(focused ? Ui.ON_FOCUS : Ui.PRIMARY);
         }
     }
 
     private void paintConfirm(boolean focused) {
         if (mfaConfirmBtn == null) return;
         mfaConfirmBtn.setBackground(focused ? Ui.pill(this, Ui.PRIMARY) : Ui.glass(this, 100, false, true));
-        mfaConfirmBtn.setTextColor(focused ? Ui.ON_ACCENT : Ui.PRIMARY);
+        mfaConfirmBtn.setTextColor(focused ? Ui.ON_FOCUS : Ui.ON_ACCENT);
     }
 
     private void showIme(View e) {

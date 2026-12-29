@@ -34,4 +34,10 @@ minSdk 23/targetSdk 34，compileSdk 35；Kotlin 2.0.21，Compose 1.7.6，AGP 8.7
 
 在具备完整 Android 环境的 GitHub Actions 中执行 testReleaseUnitTest 和 assembleRelease；两者任一失败不发布，之后进行 mapping、签名和 zipalign 检查。
 
-本环境验证：57 Java 源文件语法解析、8 Kotlin 源文件接入静态检查、42 原手势 JVM 回归、95 材质 JVM 回归通过。由于缺少 Android SDK、Gradle 和 Kotlin 编译环境，新增 Kotlin JUnit 用例、实际 R8 和真机仍须在 CI/设备验证，不能把静态通过等同于运行通过。
+本环境验证：59 Java 源文件语法解析、9 Kotlin 源文件接入静态检查、42 原手势 JVM 回归、95 材质 JVM 回归通过。由于缺少 Android SDK、Gradle 和 Kotlin 编译环境，新增 Kotlin JUnit 用例、实际 R8 和真机仍须在 CI/设备验证，不能把静态通过等同于运行通过。
+
+本次视觉规范追加校验：
+
+- `sh tools/test_glasmio_tokens.sh`：PASS（44 项语义角色、字号、圆角及亮度计算检查）。
+- Android SDK、Gradle 与 Kotlin/Compose 编译仍须 CI；真机外观与 GPU 折射未验证。
+- 详见 [GLASMIO_DESIGN_CONTRACT.md](GLASMIO_DESIGN_CONTRACT.md)。

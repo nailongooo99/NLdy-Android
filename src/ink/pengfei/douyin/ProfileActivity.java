@@ -195,7 +195,7 @@ public class ProfileActivity extends Activity {
         RoundFrame avatarFrame = RoundFrame.circle(this);
         avatarFrame.setBackgroundColor(Ui.PRIMARY);
         String initialText = nick.isEmpty() ? "抖" : nick.substring(0, nick.offsetByCodePoints(0, 1));
-        TextView initial = Ui.bold(this, initialText, 28, Ui.ON_ACCENT);
+        TextView initial = Ui.bold(this, initialText, 28, Ui.ON_FOCUS);
         initial.setGravity(Gravity.CENTER);
         avatarFrame.addView(initial, new FrameLayout.LayoutParams(-1, -1));
         ImageView avatar = new ImageView(this);

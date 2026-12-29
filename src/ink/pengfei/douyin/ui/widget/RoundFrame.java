@@ -5,6 +5,9 @@ import android.graphics.Canvas;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RectF;
+import ink.pengfei.douyin.ui.GlasmioSolidDrawableKt;
+import ink.pengfei.douyin.ui.GlasmioTokens;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
@@ -13,13 +16,15 @@ import ink.pengfei.douyin.ui.Ui;
 
 /**
  * 圆角/圆形裁切容器：子视图（封面图、头像、渐变、角标）全部裁成圆角或正圆。
- * 硬件加速时用 Outline 裁切；软件渲染时用 clipPath 兜底，并绘制严格同心的聚焦环。
+ * 头像用系统圆形 Outline；普通封面共用 Glasmio 连续曲线裁切与同形聚焦环。
  */
 public class RoundFrame extends FrameLayout {
     private final float fixedRadius;
     private final boolean circle;
     private final Path clip = new Path();
     private final Path ring = new Path();
+    private final Path innerRing = new Path();
+    private final RectF shapeBounds = new RectF();
     private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean ringOn;
     private float ringWidth;
@@ -27,8 +32,8 @@ public class RoundFrame extends FrameLayout {
     public RoundFrame(Context c, float radiusDp) {
         super(c);
         this.circle = radiusDp < 0;
-        this.fixedRadius = circle ? 0f : Ui.dp(c, radiusDp);
-        setClipToOutline(true);
+        this.fixedRadius = circle ? 0f : Ui.dp(c, GlasmioTokens.corner(radiusDp));
+        setClipToOutline(circle);
         setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) {
                 float r = radiusFor(v.getWidth(), v.getHeight());
@@ -50,19 +55,22 @@ public class RoundFrame extends FrameLayout {
     }
 
     private float radiusFor(int w, int h) {
-        return circle ? Math.min(w, h) / 2f : fixedRadius;
+        return circle ? Math.min(w, h) / 2f : Math.min(fixedRadius,Math.min(w,h)/2f);
+    }
+
+    @Override protected void onSizeChanged(int w,int h,int oldw,int oldh) {
+        super.onSizeChanged(w,h,oldw,oldh);
+        shapeBounds.set(0,0,w,h);
+        GlasmioSolidDrawableKt.glasmioContour(clip,shapeBounds,radiusFor(w,h));
     }
 
     @Override protected void dispatchDraw(Canvas canvas) {
-        if (canvas.isHardwareAccelerated()) {
+        if (circle && canvas.isHardwareAccelerated()) {
             super.dispatchDraw(canvas);
             drawRing(canvas);
             return;
         }
         int save = canvas.save();
-        float r = radiusFor(getWidth(), getHeight());
-        clip.reset();
-        clip.addRoundRect(0, 0, getWidth(), getHeight(), r, r, Path.Direction.CW);
         canvas.clipPath(clip);
         super.dispatchDraw(canvas);
         drawRing(canvas);
@@ -73,10 +81,12 @@ public class RoundFrame extends FrameLayout {
         if (!ringOn || ringWidth <= 0) return;
         float w = getWidth(), h = getHeight(), s = ringWidth;
         float r = radiusFor(getWidth(), getHeight());
-        ring.reset();
+        shapeBounds.set(0,0,w,h);
+        GlasmioSolidDrawableKt.glasmioContour(ring,shapeBounds,r);
+        shapeBounds.set(s,s,w-s,h-s);
+        GlasmioSolidDrawableKt.glasmioContour(innerRing,shapeBounds,Math.max(0,r-s));
+        ring.addPath(innerRing);
         ring.setFillType(Path.FillType.EVEN_ODD);
-        ring.addRoundRect(0, 0, w, h, r, r, Path.Direction.CW);
-        ring.addRoundRect(s, s, w - s, h - s, Math.max(0, r - s), Math.max(0, r - s), Path.Direction.CW);
         canvas.drawPath(ring, ringPaint);
     }
 }

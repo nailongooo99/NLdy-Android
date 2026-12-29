@@ -16,9 +16,9 @@ import android.widget.TextView;
 public final class Ui {
     public static final int THEME_DARK = 0, THEME_LIGHT = 1, THEME_SYSTEM = 2;
     public static final String[] THEME_LABELS = {"深色", "浅色", "跟随系统"};
-    public static final int VIDEO_TEXT = 0xFFFFFFFF;
-    public static final int VIDEO_MUTED = 0xB2EBEBF5;
-    public static final int VIDEO_ACCENT = 0xFFFF4245;
+    public static final int VIDEO_TEXT = GlasmioTokens.WHITE;
+    public static final int VIDEO_MUTED = GlasmioTokens.DARK.secondary;
+    public static final int VIDEO_ACCENT = GlasmioTokens.DARK.accent;
     public static int BG, GROUPED_BG, SURFACE, SURFACE_2, SURFACE_3, ELEVATED;
     public static int FILL, FILL_2, SEPARATOR;
     public static int PRIMARY, PRIMARY_DIM, ACCENT_TEXT, TINT_PRIMARY, ON_ACCENT, ACCENT, GOLD;
@@ -45,29 +45,30 @@ public final class Ui {
     }
 
     private static void setPalette(boolean light) {
-        BG = GROUPED_BG = light ? 0xFFF2F2F6 : 0xFF000000;
-        SURFACE = ELEVATED = light ? 0xFFFFFFFF : 0xFF1C1C1E;
-        SURFACE_2 = light ? 0xFFE5E5EA : 0xFF2C2C2E;
-        SURFACE_3 = light ? 0xFFD1D1D6 : 0xFF3A3A3C;
-        FILL = light ? 0x1F767680 : 0x1FFFFFFF;
-        FILL_2 = light ? 0x0D767680 : 0x15FFFFFF;
-        SEPARATOR = light ? 0xFFE6E6E6 : 0x2BFFFFFF;
-        PRIMARY = light ? 0xFF000000 : 0xFFFFFFFF;
-        PRIMARY_DIM = light ? 0xFF3C3C43 : 0xFFEBEBF5;
-        ACCENT = light ? 0xFFFF3B30 : 0xFFFF4245;
-        ACCENT_TEXT = light ? 0xFF9C2119 : 0xFFFF696B;
-        TINT_PRIMARY = light ? 0x1F767680 : 0x24FFFFFF;
-        ON_ACCENT = light ? 0xFFFFFFFF : 0xFF000000;
-        GOLD = light ? 0xFF8A6800 : 0xFFFFD60A;
-        TEXT = PRIMARY;
-        TEXT_2 = light ? 0xFF64646C : 0xFFB4B4BE;
-        TEXT_3 = light ? 0xFF74747E : 0xFF92929C;
-        TEXT_4 = light ? 0xFF777780 : 0xFF90909A;
-        SKELETON = SURFACE_2;
-        FOCUS_FILL = PRIMARY;
-        ON_FOCUS = ON_ACCENT;
-        FOCUS_RING = PRIMARY;
+        GlasmioTokens.Palette p=GlasmioTokens.palette(!light);
+        BG=GROUPED_BG=p.groupedBackground;
+        SURFACE=ELEVATED=p.elevatedBackground;
+        SURFACE_2=p.gray5; SURFACE_3=p.gray4;
+        FILL=FILL_2=TINT_PRIMARY=p.segmentedBackground;
+        SEPARATOR=p.separator;
+        PRIMARY=TEXT=p.content;
+        PRIMARY_DIM=TEXT_2=TEXT_3=TEXT_4=p.secondary;
+        ACCENT=p.accent;
+        ACCENT_TEXT=light?GlasmioTokens.mix(p.accent,GlasmioTokens.BLACK,.24f):p.accent;
+        ON_ACCENT=GlasmioTokens.WHITE;
+        // Expired credentials are destructive/status information, not a separate gold theme.
+        GOLD=ACCENT_TEXT;
+        SKELETON=p.gray5;
+        FOCUS_FILL=p.content;
+        ON_FOCUS=light?GlasmioTokens.WHITE:GlasmioTokens.BLACK;
+        FOCUS_RING=p.accent;
     }
+
+    public static GlasmioTokens.Palette palette() { return GlasmioTokens.palette(dark()); }
+    public static final int VIDEO_FILL=GlasmioTokens.DARK.segmentedBackground;
+    public static final int VIDEO_SEPARATOR=GlasmioTokens.DARK.separator;
+    public static final int VIDEO_AVATAR=GlasmioTokens.DARK.gray4;
+    public static int destructive() { return palette().destructive; }
 
     // ---- 尺寸
     public static final int CARD_W = 136;
@@ -124,7 +125,7 @@ public final class Ui {
 
     /** 旧接口：按 sp 设置字号（使用系统密度换算）。 */
     public static void setSize(TextView t, float sp) {
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        applyTextPreset(t, sp, t.getTypeface()!=null && t.getTypeface().isBold());
     }
 
     public static String count(long n) {
@@ -140,7 +141,7 @@ public final class Ui {
 
     // ------------------------------------------------------------ 形状
 
-    public static boolean dark() { return BG == 0xFF000000; }
+    public static boolean dark() { return BG == GlasmioTokens.BLACK; }
 
     public static GlassMaterial glass(Context c, float radius, boolean video, boolean prominent) {
         return new GlassMaterial(c, radius, video || dark(), prominent, video);
@@ -150,46 +151,38 @@ public final class Ui {
         return glass(c, GlassMaterial.SHEET_RADIUS, video, false);
     }
 
-    public static GradientDrawable round(Context c, int color, float radiusDp) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(dp(c, radiusDp));
-        return d;
+    public static android.graphics.drawable.Drawable round(Context c, int color, float radiusDp) {
+        return new GlasmioSolidDrawable(c, color, GlasmioTokens.corner(radiusDp), 0, 0f);
     }
 
-    public static GradientDrawable roundStroke(Context c, int color, float radiusDp,
+    public static android.graphics.drawable.Drawable roundStroke(Context c, int color, float radiusDp,
                                                int strokeColor, float strokeDp) {
-        GradientDrawable d = round(c, color, radiusDp);
-        d.setStroke(dp(c, strokeDp), strokeColor);
-        return d;
+        return new GlasmioSolidDrawable(c, color, GlasmioTokens.corner(radiusDp), strokeColor, strokeDp);
     }
 
-    public static GradientDrawable focusRing(Context c, boolean hot) {
-        return roundStroke(c, hot ? SURFACE_2 : 0x00000000, 12,
-                hot ? PRIMARY : 0x00000000, 2);
+    public static android.graphics.drawable.Drawable focusRing(Context c, boolean hot) {
+        return roundStroke(c, hot ? SURFACE_2 : Color.TRANSPARENT, GlasmioTokens.COMPACT_RADIUS,
+                hot ? FOCUS_RING : Color.TRANSPARENT, 1f);
     }
 
-    public static GradientDrawable pill(Context c, int color) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(dp(c, 100));
-        return d;
+    public static android.graphics.drawable.Drawable pill(Context c, int color) {
+        return round(c, color, 100);
     }
 
     public static GradientDrawable scrimBottom(Context c) {
         return new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                new int[]{0xF20B0E11, 0xCC0B0E11, 0x400B0E11, 0x000B0E11});
+                new int[]{0xF2000000, 0xCC000000, 0x40000000, 0x00000000});
     }
 
     public static GradientDrawable scrimLeft(Context c) {
         return new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xF20B0E11, 0xE00B0E11, 0x800B0E11, 0x000B0E11});
+                new int[]{0xF2000000, 0xE0000000, 0x80000000, 0x00000000});
     }
 
     /** 顶部向下渐隐的黑色遮罩（视频页顶部 Tab 栏可读性）。 */
     public static GradientDrawable scrimTop(Context c) {
         return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xE60B0E11, 0xB30B0E11, 0x000B0E11});
+                new int[]{0xE6000000, 0xB3000000, 0x00000000});
     }
 
     public static GradientDrawable verticalGradient(int top, int bottom, float radius) {
@@ -203,12 +196,26 @@ public final class Ui {
     public static TextView text(Context c, String s, float sizeSp, int color, boolean bold) {
         TextView t = new TextView(c);
         t.setText(s == null ? "" : s);
-        t.setTextSize(sizeSp);
         t.setTextColor(color);
-        t.setIncludeFontPadding(false);
-        t.setTypeface(Typeface.defaultFromStyle(bold ? Typeface.BOLD : Typeface.NORMAL));
-        t.setLineSpacing(dp(c, 5), 1f);
+        applyTextPreset(t, sizeSp, bold);
         return t;
+    }
+
+    public static void applyTextPreset(TextView t, float sizeSp, boolean emphasized) {
+        GlasmioTokens.TextPreset preset=GlasmioTokens.text(sizeSp,emphasized);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP,preset.size);
+        t.setIncludeFontPadding(false);
+        if (android.os.Build.VERSION.SDK_INT>=28)
+            t.setTypeface(Typeface.create(Typeface.DEFAULT,preset.weight,preset.italic));
+        else t.setTypeface(Typeface.create(preset.weight>=700?"sans-serif":
+                preset.weight>=590?"sans-serif-medium":"sans-serif",
+                (preset.weight>=700?Typeface.BOLD:Typeface.NORMAL) | (preset.italic?Typeface.ITALIC:0)));
+        t.setLetterSpacing(preset.tracking/preset.size);
+        android.graphics.Paint.FontMetrics fm=t.getPaint().getFontMetrics();
+        float target=TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,preset.lineHeight,
+                t.getResources().getDisplayMetrics());
+        // Never tighten beyond font metrics (CJK, emoji and accessibility font scaling).
+        t.setLineSpacing(Math.max(0,target-(fm.descent-fm.ascent)),1f);
     }
 
     /** 旧接口：非粗体。 */
@@ -271,16 +278,15 @@ public final class Ui {
             if (drawable instanceof IconDrawable) ((IconDrawable) drawable).setColor(color);
     }
 
-    /** 胶囊按钮的三种状态：聚焦=亮绿实底，选中=淡绿底，常态=淡白底。 */
+    /** Glasmio regular/prominent glass controls; focus remains independently legible. */
     public static void buttonState(TextView view, boolean focused, boolean selected) {
         Context c = view.getContext();
         if (focused || view.getScaleX() != 1f) focus(view);
         view.setBackground(focused ? pill(c, FOCUS_FILL) : glass(c, 100, false, selected));
-        int foreground = focused ? ON_FOCUS : TEXT;
+        int foreground = focused ? ON_FOCUS : selected ? ON_ACCENT : TEXT;
         view.setTextColor(foreground);
         tintIcons(view, foreground);
-        view.setTypeface(Typeface.defaultFromStyle(
-                focused || selected ? Typeface.BOLD : Typeface.NORMAL));
+        view.setTypeface(Typeface.create(focused || selected ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
     }
 
     /** 可选中块的统一画法：静止=淡底正文色；选中=品牌淡底+品牌粗体；聚焦=实心高亮+反色粗体。 */
@@ -296,9 +302,7 @@ public final class Ui {
     public static TextView action(Context c, String label, int type, boolean primary) {
         TextView view = new ActionText(c);
         view.setText(label);
-        view.setTextSize(15);
-        view.setIncludeFontPadding(false);
-        view.setTypeface(Typeface.defaultFromStyle(Typeface.NORMAL));
+        applyTextPreset(view,primary?17:15,primary);
         view.setSingleLine(true);
         view.setEllipsize(TextUtils.TruncateAt.END);
         view.setGravity(Gravity.CENTER);
@@ -392,7 +396,7 @@ public final class Ui {
     public static android.widget.FrameLayout brandIcon(Context c, int sizeDp) {
         android.widget.FrameLayout box = new android.widget.FrameLayout(c);
         float radius = Math.max(10f, Math.round(sizeDp * 0.28f));
-        box.setBackground(roundStroke(c, 0xFF141720, radius, 0x26FFFFFF, 1));
+        box.setBackground(roundStroke(c, SURFACE, radius, SEPARATOR, 1));
         android.widget.ImageView mark = new android.widget.ImageView(c);
         mark.setImageResource(ink.pengfei.douyin.R.drawable.brand_mark);
         mark.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
@@ -455,9 +459,8 @@ public final class Ui {
         }
         if (view == null) {
             view = new NoticeText(c);
-            view.setTextSize(16);
-            view.setTextColor(0xFFFFFFFF);
-            view.setIncludeFontPadding(false);
+            applyTextPreset(view,16,false);
+            view.setTextColor(VIDEO_TEXT);
             view.setGravity(Gravity.CENTER);
             view.setBackground(glass(c, GlassMaterial.REGULAR_RADIUS, true, false));
             padding(view, 24, 13, 24, 13);
@@ -517,6 +520,14 @@ public final class Ui {
         l.setGravity(Gravity.CENTER_VERTICAL);
         l.setBaselineAligned(false);
         return l;
+    }
+
+    public static android.widget.ProgressBar progress(Context c, int color) {
+        android.widget.ProgressBar bar=new android.widget.ProgressBar(c);
+        bar.setIndeterminateDrawable(new GlasmioProgressDrawable(color));
+        bar.setIndeterminate(true);
+        bar.setContentDescription("加载中");
+        return bar;
     }
 
     public static View spacer(Context c) { return new View(c); }
@@ -670,11 +681,11 @@ public final class Ui {
                     if (focused) {
                         iconBadge.setBackground(pill(c, VIDEO_ACCENT));
                         icon.setColor(0xFFFFFFFF);
-                        label.setTextColor(0xFFFF6B81);
+                        label.setTextColor(VIDEO_ACCENT);
                     } else {
-                        iconBadge.setBackground(roundStroke(c, 0x662B0D14, 22, 0x99FF4D6D, 1));
+                        iconBadge.setBackground(roundStroke(c, alpha(VIDEO_ACCENT,38), GlasmioTokens.REGULAR_RADIUS, alpha(VIDEO_ACCENT,90), 1));
                         icon.setColor(VIDEO_ACCENT);
-                        label.setTextColor(0xFFFF5C77);
+                        label.setTextColor(VIDEO_ACCENT);
                     }
                     label.setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
                     return;
@@ -687,7 +698,7 @@ public final class Ui {
                     label.setTextColor(accent);
                     label.setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
                 } else if (active && !likeStyle) {
-                    iconBadge.setBackground(roundStroke(c, 0x33F6F4EF, 22, 0x88F6F4EF, 1));
+                    iconBadge.setBackground(roundStroke(c, VIDEO_FILL, GlasmioTokens.REGULAR_RADIUS, VIDEO_SEPARATOR, 1));
                     icon.setColor(accent);
                     label.setTextColor(accent);
                     label.setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
@@ -787,7 +798,7 @@ public final class Ui {
     public static TextView overlayControlButton(Context c, String label, String description,
                                                   int icon, Runnable onClick) {
         TextView button = action(c, label, icon, false);
-        button.setTextSize(13);
+        applyTextPreset(button,13,false);
         button.setContentDescription(description);
         button.setFocusable(true);
         if (label.isEmpty()) {

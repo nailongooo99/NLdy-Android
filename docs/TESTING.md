@@ -59,3 +59,9 @@
 - [ ] TalkBack 可读作者、时间、点赞、工具、详情，并能触发时间的无障碍快进/后退操作。
 - [ ] 反复离开/返回 Feed、快速开关详情、切换账号，确保无 Compose 生命周期异常、播放器泄漏、旧采样残留。
 - [ ] 使用 CI 的 R8 Release APK 安装测试（本地 Gradle/SDK 缺失，当前只完成静态及原 JVM 测试）。
+
+本次视觉规范追加校验：
+
+- `sh tools/test_glasmio_tokens.sh`：PASS（44 项语义角色、字号、圆角及亮度计算检查）。
+- Android SDK、Gradle 与 Kotlin/Compose 编译仍须 CI；真机外观与 GPU 折射未验证。
+- 详见 [GLASMIO_DESIGN_CONTRACT.md](GLASMIO_DESIGN_CONTRACT.md)。

@@ -35,8 +35,8 @@
 
 | 项目 | 结果 |
 | --- | --- |
-| `python3 tools/check_project.py` | PASS — 6 个 Activity、57 个 Java 文件，清单、资源与 R8 Full 配置 |
-| `java tools/ParseJava.java src` | PASS — 57 个文件，0 项 Java 语法错误（非 Android 类型检查） |
+| `python3 tools/check_project.py` | PASS — 6 个 Activity、59 个 Java 文件，清单、资源与 R8 Full 配置 |
+| `java tools/ParseJava.java src` | PASS — 59 个文件，0 项 Java 语法错误（非 Android 类型检查） |
 | `sh tools/test_playback_gestures.sh` | PASS — 42 项 |
 | `sh tools/test_glass_policy.sh` | PASS — 95 项 |
 | `sh -n build.sh` / 测试脚本语法 | PASS |
@@ -46,3 +46,9 @@
 CI 已加入玻璃计算回归测试，保留原 R8 Full Release、mapping、签名验证和 zipalign 流程。上传代码后先运行手动 Workflow，按 TESTING.md 逐项安装验证，再发布。
 
 本次 Kotlin/Compose 增量迁移的详细边界与尚未运行的新增测试见 [COMPOSE_MIGRATION.md](COMPOSE_MIGRATION.md)。
+
+本次视觉规范追加校验：
+
+- `sh tools/test_glasmio_tokens.sh`：PASS（44 项语义角色、字号、圆角及亮度计算检查）。
+- Android SDK、Gradle 与 Kotlin/Compose 编译仍须 CI；真机外观与 GPU 折射未验证。
+- 详见 [GLASMIO_DESIGN_CONTRACT.md](GLASMIO_DESIGN_CONTRACT.md)。

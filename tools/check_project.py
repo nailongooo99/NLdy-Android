@@ -36,3 +36,18 @@ assert any("GlassDockView" in f.read_text() and "ComponentActivity" in f.read_te
 assert any("ComponentActivity" in f.read_text() for f in java if f.stem == 'PlayerActivity')
 assert not (root / 'src/ink/pengfei/douyin/ui/GlassMaterial.java').is_file()
 print(f'PASS: {len(kotlin)} Kotlin files; actual Compose integration, lifecycle owners, Kotlin/JUnit build gate.')
+
+# Single Glasmio visual contract: no default native loading drawable or alternate token sets.
+ui = (root / 'src/ink/pengfei/douyin/ui/Ui.java').read_text()
+assert 'GlasmioTokens.palette' in ui and 'new GlasmioSolidDrawable' in ui
+assert 'new GlasmioProgressDrawable' in ui and 'GlasmioTokens.text' in ui
+for f in java:
+    if f.name != 'Ui.java':
+        assert 'new ProgressBar(' not in f.read_text(), f
+for f in kotlin:
+    assert 'RoundedCornerShape(' not in f.read_text(), f
+assert 'GlasmioTokens.text' in (root/'kotlin/ink/pengfei/douyin/ui/compose/GlassWidgets.kt').read_text()
+assert 'palette.restingLens' in (root/'kotlin/ink/pengfei/douyin/ui/compose/GlassDockView.kt').read_text()
+assert (root/'third_party/glasmio/LICENSE').is_file()
+assert 'test_glasmio_tokens.sh' in (root/'.github/workflows/release.yml').read_text()
+print('PASS: shared Glasmio tokens, shape adapters, progress indicators, and CI design checks.')

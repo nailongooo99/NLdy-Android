@@ -76,7 +76,7 @@ public class SearchPage extends ShellPage {
     }
 
     private void buildUi(Context c) {
-        TextView heading = Ui.bold(c, "搜索", 30, Ui.TEXT);
+        TextView heading = Ui.bold(c, "搜索", 34, Ui.TEXT);
         col.addView(heading, Ui.margin(-1, -2, 0, 0, 0, Ui.dp(c, 16)));
         // 顶部搜索输入行
         LinearLayout bar = Ui.row(c);
@@ -87,18 +87,15 @@ public class SearchPage extends ShellPage {
         input.setHint("搜索视频关键词");
         input.setHintTextColor(Ui.TEXT_3);
         input.setTextColor(Ui.TEXT);
-        input.setTextSize(16);
+        Ui.applyTextPreset(input,17,false);
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         input.setPadding(Ui.dp(c, 18), Ui.dp(c, 10), Ui.dp(c, 18), Ui.dp(c, 10));
-        input.setBackground(Ui.round(c, Ui.SURFACE, 26));
+        input.setBackground(Ui.glass(c,100,false,false));
         input.setOnFocusChangeListener((v, has) -> {
-            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setColor(has ? Ui.SURFACE_2 : Ui.SURFACE);
-            bg.setCornerRadius(Ui.dp(c, 26));
-            if (has) bg.setStroke(Ui.dp(c, 2), Ui.FOCUS_RING);
-            input.setBackground(bg);
+            input.setBackground(has ? Ui.roundStroke(c,Ui.SURFACE,100,Ui.FOCUS_RING,1f)
+                    : Ui.glass(c,100,false,false));
         });
         input.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH
@@ -136,8 +133,8 @@ public class SearchPage extends ShellPage {
         // 状态栏（加载中 / 结果数）
         LinearLayout statusRow = Ui.row(c);
         statusRow.setGravity(Gravity.CENTER_VERTICAL);
-        spinner = new ProgressBar(c);
-        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.PRIMARY));
+        spinner = Ui.progress(c, Ui.PRIMARY);
+
         spinner.setVisibility(GONE);
         statusRow.addView(spinner, Ui.margin(Ui.dp(c, 22), Ui.dp(c, 22), 0, 0, Ui.dp(c, 10), 0));
         statusText = Ui.text(c, "", 14, Ui.TEXT_2, false);

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import ink.pengfei.douyin.ui.GlassMaterial
 import ink.pengfei.douyin.ui.IconView
 import ink.pengfei.douyin.ui.Ui
+import ink.pengfei.douyin.ui.GlasmioTokens
 import kotlin.math.max
 
 /**
@@ -176,7 +177,7 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
                 ActionKey(IconView.CLOSE, "退出清屏", onClick = actions::exitClean)
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center) {
                     GlassText(clock,14,bold=true)
-                    if(totalClock.isNotBlank()) GlassText("/$totalClock",10,Color(0xFFC7C7CD))
+                    if(totalClock.isNotBlank()) GlassText("/$totalClock",10,Color(Ui.VIDEO_MUTED))
                 }
                 ActionKey(if (paused) IconView.PLAY else IconView.PAUSE, if (paused) "继续播放" else "暂停", onClick = actions::togglePlay)
                 Box(Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)
@@ -193,7 +194,7 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
                     .semantics { contentDescription = "作品详情，${post.author}" },
                     verticalArrangement = Arrangement.Center) {
                     GlassText(post.author.ifBlank { "作品" }, 15, bold = true)
-                    if (post.meta.isNotBlank()) GlassText(post.meta, 11, Color(0xFFCACAD1))
+                    if (post.meta.isNotBlank()) GlassText(post.meta, 11, Color(Ui.VIDEO_MUTED))
                 }
                 Column(Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp,max = 78.dp)
                     .clickable(role = Role.Button, onClick = if(speed != "1×") actions::chooseSpeed else actions::details)
@@ -204,9 +205,9 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
                     },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     GlassText(clock, 12, bold = true)
-                    if (paused) GlassText("暂停",10,Color(0xFFC7C7CD))
-                    else if (speed != "1×") GlassText(speed,10,Color(0xFFC7C7CD))
-                    else if(totalClock.isNotBlank()) GlassText("/$totalClock",10,Color(0xFFC7C7CD))
+                    if (paused) GlassText("暂停",10,Color(Ui.VIDEO_MUTED))
+                    else if (speed != "1×") GlassText(speed,10,Color(Ui.VIDEO_MUTED))
+                    else if(totalClock.isNotBlank()) GlassText("/$totalClock",10,Color(Ui.VIDEO_MUTED))
                 }
                 ActionKey(IconView.HEART, (if (post.liked) "已点赞，" else "点赞，") + Ui.count(post.likes),
                     if (post.liked) Ui.VIDEO_ACCENT else 0xFFFFFFFF.toInt(), post.liked, onClick = actions::like)
@@ -223,7 +224,7 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
                 GlassIcon(IconView.SLIDERS,0xFFFFFFFF.toInt())
                 GlassText("工具",10)
             }
-            Box(Modifier.height(1.dp).fillMaxWidth(.5f).background(Color(0x32FFFFFF)))
+            Box(Modifier.height(1.dp).fillMaxWidth(.5f).background(Color(Ui.VIDEO_SEPARATOR)))
             Column(Modifier.weight(1f).fillMaxWidth().clickable(role=Role.Button,onClick=actions::details)
                 .semantics { contentDescription = "作品详情与评论" }, horizontalAlignment=Alignment.CenterHorizontally,
                 verticalArrangement=Arrangement.Center) {
@@ -254,7 +255,7 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
             clip.reset(); clip.addRoundRect(rect,height/2f,height/2f,Path.Direction.CW)
             val s=canvas.save()
             canvas.clipPath(clip)
-            paint.color=if(isScrubbing) 0x50FFFFFF else 0x24FFFFFF
+            paint.color=if(isScrubbing) Ui.alpha(Ui.VIDEO_TEXT,80) else Ui.VIDEO_FILL
             canvas.drawRect(0f,0f,width*progress/1000f,height.toFloat(),paint)
             canvas.restoreToCount(s)
         }

@@ -225,8 +225,8 @@ public class LivePageView extends FrameLayout {
         danmaku.setTopInsetPx(Ui.dp(c, 58));
         addView(danmaku, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        spinner = new ProgressBar(c);
-        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.PRIMARY));
+        spinner = Ui.progress(c, Ui.VIDEO_TEXT);
+
         spinner.setVisibility(GONE);
         LayoutParams sp = new LayoutParams(Ui.dp(c, 42), Ui.dp(c, 42));
         sp.gravity = Gravity.CENTER;
@@ -276,18 +276,18 @@ public class LivePageView extends FrameLayout {
         live.setBackground(Ui.round(c, Ui.VIDEO_ACCENT, 6));
         live.setPadding(Ui.dp(c, 7), Ui.dp(c, 2), Ui.dp(c, 7), Ui.dp(c, 2));
         line.addView(live);
-        nickView = Ui.text(c, "", 14.5f, 0xD9FFFFFF, false);
+        nickView = Ui.text(c, "", 14.5f, Ui.VIDEO_TEXT, false);
         nickView.setPadding(Ui.dp(c, 10), 0, 0, 0);
         nickView.setShadowLayer(Ui.dp(c, 2), 0, Ui.dp(c, 1), 0x80000000);
         nickView.setSingleLine(true);
         nickView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         line.addView(nickView, Ui.lp(0, -2, 1f));
-        viewersView = Ui.text(c, "", 11f, 0x99FFFFFF, false);
+        viewersView = Ui.text(c, "", 11f, Ui.VIDEO_MUTED, false);
         viewersView.setPadding(Ui.dp(c, 10), 0, 0, 0);
         viewersView.setShadowLayer(Ui.dp(c, 2), 0, Ui.dp(c, 1), 0x80000000);
         line.addView(viewersView);
         meta.addView(line);
-        titleView = Ui.text(c, "", 12f, 0xB0FFFFFF, false);
+        titleView = Ui.text(c, "", 12f, Ui.VIDEO_MUTED, false);
         titleView.setMaxLines(1);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleView.setPadding(0, Ui.dp(c, 5), Ui.dp(c, 20), 0);
@@ -328,7 +328,7 @@ public class LivePageView extends FrameLayout {
         centerToggle.setBackground(focused
                 ? Ui.pill(c, 0xFFFFFFFF)
                 : Ui.glass(c, 36, true, false));
-        centerToggleIcon.setColor(focused ? 0xFF0B0C10 : 0xFFFFFFFF);
+        centerToggleIcon.setColor(focused ? android.graphics.Color.BLACK : 0xFFFFFFFF);
         centerToggle.setContentDescription(showPlay ? "播放" : "暂停");
     }
 

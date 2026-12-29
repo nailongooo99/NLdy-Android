@@ -58,9 +58,9 @@ public class LivePage extends ShellPage implements LiveFeedView.Host {
         loadingLayer = new FrameLayout(c);
         loadingLayer.setClickable(true);
         LinearLayoutBox box = new LinearLayoutBox(c);
-        ProgressBar bar = new ProgressBar(c);
+        ProgressBar bar = Ui.progress(c, Ui.PRIMARY);
         loadingBar = bar;
-        bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Ui.PRIMARY));
+
         box.addView(bar, Ui.lp(Ui.dp(c, 34), Ui.dp(c, 34)));
         loadingText = Ui.text(c, "", 13, Ui.TEXT_3, false);
         loadingText.setGravity(Gravity.CENTER);

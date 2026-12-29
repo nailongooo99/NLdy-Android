@@ -199,15 +199,15 @@ public final class AppDialog {
         input.setHint("直播间号或 live.douyin.com/xxxx");
         input.setHintTextColor(Ui.TEXT_3);
         input.setTextColor(Ui.TEXT);
-        input.setTextSize(15);
+        Ui.applyTextPreset(input,17,false);
         input.setSingleLine(true);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO
                 | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         Ui.padding(input, 16, 12, 16, 12);
-        input.setBackground(Ui.roundStroke(host, Ui.BG, 12, Ui.SEPARATOR, 1));
+        input.setBackground(Ui.roundStroke(host, Ui.SURFACE, 16, Ui.SEPARATOR, 1));
         input.setOnFocusChangeListener((v, has) -> input.setBackground(
-                Ui.roundStroke(host, Ui.BG, 12, has ? Ui.FOCUS_RING : Ui.SEPARATOR, has ? 2 : 1)));
+                Ui.roundStroke(host, Ui.SURFACE, 16, has ? Ui.FOCUS_RING : Ui.SEPARATOR, 1)));
         LinearLayout.LayoutParams inpLp = Ui.lp(-1, -2);
         inpLp.topMargin = Ui.dp(host, 14);
         panel.addView(input, inpLp);

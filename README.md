@@ -12,6 +12,14 @@ NLdy 是基于 Kotlin / Jetpack Compose 与 AndroidX Media3（保留既有 Java 
 
 本次采用真正的 Kotlin + Jetpack Compose 渐进式迁移：播放控件、导航胶囊、详情头部与工具页使用 Compose，玻璃 Drawable 和播放氛围层由 Kotlin 实现。深浅色、胶囊几何、光边与层次仍以用户提供的 Glasmio 源码为材质依据，采用 NLdy 自有图标与颜色，不引入 Material 主题。Awe 提供内容优先、组合式播放控件与手势组织的功能参考，不复制其专有视觉素材。原有 Java Media3 播放、网络、账户及尚未迁移的浏览页面继续使用；这不是全工程纯 Kotlin，也不是 Glasmio 光学引擎的逐像素移植。详情见 [迁移说明](docs/COMPOSE_MIGRATION.md)。
 
+## 唯一 UI 设计规范（必须遵守）
+
+全应用自定义界面以用户提供的 Glasmio-main.zip 为唯一视觉规范，不引入 Material、其他厂商主题、其他应用的视觉皮肤或第三方视觉设计语言。Awe 仅作为视频功能布局、操作顺序和交互逻辑的参考；无权覆盖 Glasmio 的材质、形状、颜色、文字或动画规范。
+
+使用 `GlasmioTokens.java` 维护从原源码提取的语义角色、默认字号、间距与连续圆角规格，Java View 和 Kotlin/Compose 共享它；`GlassMaterial.kt`、`GlasmioSolidDrawable.kt` 统一材质/轮廓，加载指示器按 Glasmio 参考的 8 辐条、125ms 步进绘制。系统键盘、权限提示、系统分享与系统导航由 Android 自身负责，不属于应用可替换的自绘界面。保持原品牌图标和用户媒体内容。
+
+原项目最低 API 23，不强制引入需要较新 SDK/NDK/Compose 的完整 Glasmio 原生光学引擎。旧设备使用源码语义参数和文档最大亮度变换的采样玻璃适配，非原生折射的逐像素复刻；未进行像素级真机对照。详细规范及页面检查见 [唯一视觉规范](docs/GLASMIO_DESIGN_CONTRACT.md)。
+
 ## 手机端使用
 
 - 打开应用后选择账号或扫码登录，首次登录也可以游客体验推荐流。原有扫码认证协议不变，需要另一台设备扫描登录二维码。
@@ -93,6 +101,7 @@ python3 tools/check_project.py
 java tools/ParseJava.java src
 sh tools/test_playback_gestures.sh
 sh tools/test_glass_policy.sh
+sh tools/test_glasmio_tokens.sh
 sh build.sh
 ```
 
@@ -104,7 +113,7 @@ Release 启用 `android.enableR8.fullMode=true`、`minifyEnabled true`、`shrink
 
 ## 验证说明
 
-本次迁移已通过 57 个 Java 文件的 Java 8 语法解析、8 个 Kotlin 文件及接入点静态检查、清单与资源 XML/R8 配置校验、42 项原播放手势与定位回归以及 95 项材质计算回归。新增的 Kotlin 播放控件手势、倍速锁定、布局边界 JUnit 测试已经加入 testReleaseUnitTest。当前工作环境没有 Gradle 8.9、Android SDK、Kotlin 编译器及模拟器，因此尚未执行 Kotlin/Compose 类型编译、该 JUnit 测试或 R8 Release 实际构建，未生成已验证 APK。请首先手动运行 GitHub Actions，再按 [测试清单](docs/TESTING.md) 真机验证。
+本次视觉规范收敛后已通过 59 个 Java 文件的 Java 8 语法解析、9 个 Kotlin 文件及接入点静态检查、清单与资源 XML/R8 配置校验、42 项原播放手势与定位回归以及 95 项材质计算回归，以及 44 项 Glasmio 视觉角色与采样回退检查。新增的 Kotlin 播放控件手势、倍速锁定、布局边界 JUnit 测试已经加入 testReleaseUnitTest。当前工作环境没有 Gradle 8.9、Android SDK、Kotlin 编译器及模拟器，因此尚未执行 Kotlin/Compose 类型编译、该 JUnit 测试或 R8 Release 实际构建，未生成已验证 APK。请首先手动运行 GitHub Actions，再按 [测试清单](docs/TESTING.md) 真机验证。
 
 诊断日志沿用原内部路径和标签，参见 [调试指南](docs/DEBUG.md)。
 

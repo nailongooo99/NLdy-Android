@@ -1368,7 +1368,7 @@ public class FeedView extends FrameLayout {
         if (seekHud == null) {
             seekHud = Ui.bold(getContext(), "", 15, 0xFFFFFFFF);
             seekHud.setGravity(Gravity.CENTER);
-            seekHud.setBackground(Ui.round(getContext(), 0xEB1C1C1F, 24));
+            seekHud.setBackground(Ui.glass(getContext(), 26, true, false));
             seekHud.setPadding(Ui.dp(getContext(), 22), Ui.dp(getContext(), 11),
                     Ui.dp(getContext(), 22), Ui.dp(getContext(), 11));
             LayoutParams p = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);

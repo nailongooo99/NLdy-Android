@@ -14,14 +14,16 @@ import kotlin.math.roundToInt
 class GlassMaterial(context: Context, radiusDp: Float, private val dark: Boolean,
                     private val prominent: Boolean, private val video: Boolean) : Drawable() {
     companion object {
-        const val COMPACT_RADIUS=16
-        const val REGULAR_RADIUS=26
-        const val SHEET_RADIUS=38
-        const val CONTROL_HEIGHT=48
-        const val NAV_HEIGHT=64
-        const val PAGE_INSET=16
+        const val COMPACT_RADIUS=GlasmioTokens.COMPACT_RADIUS
+        const val REGULAR_RADIUS=GlasmioTokens.REGULAR_RADIUS
+        const val SHEET_RADIUS=GlasmioTokens.SHEET_RADIUS
+        const val CONTROL_HEIGHT=GlasmioTokens.CONTROL_HEIGHT
+        const val NAV_HEIGHT=GlasmioTokens.NAV_HEIGHT
+        const val PAGE_INSET=GlasmioTokens.PAGE_INSET
     }
-    private val radius=Ui.dp(context,radiusDp).toFloat()
+    private val radius=Ui.dp(context,GlasmioTokens.corner(radiusDp)).toFloat()
+    private val palette=GlasmioTokens.palette(dark)
+    private val isLarge=radiusDp>=GlasmioTokens.SHEET_RADIUS && radiusDp<99f
     private val edge=maxOf(1f,context.resources.displayMetrics.density*.65f)
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
     private val path=Path()
@@ -35,7 +37,7 @@ class GlassMaterial(context: Context, radiusDp: Float, private val dark: Boolean
     private var filter:ColorFilter?=null
     private var softSample:Bitmap?=null
 
-    private fun baseColor()=if(dark) 0xFF1C1C1E.toInt() else 0xFFF2F2F6.toInt()
+    private fun baseColor()=GlasmioTokens.opaque(palette.container)
     fun setBackdrop(top:Int,bottom:Int) {
         if(top==topTint && bottom==bottomTint) return
         topTint=top; bottomTint=bottom
@@ -60,7 +62,7 @@ class GlassMaterial(context: Context, radiusDp: Float, private val dark: Boolean
                 val color=frame.getPixel((sx+dx).coerceIn(0,frame.width-1),(sy+dy).coerceIn(0,frame.height-1))
                 cr+=Color.red(color);cg+=Color.green(color);cb+=Color.blue(color)
             }
-            pixels[y*8+x]=Color.rgb(cr/18,cg/18,cb/18)
+            pixels[y*8+x]=GlasmioTokens.attenuate(Color.rgb(cr/9,cg/9,cb/9),dark,isLarge)
         }
         softSample=Bitmap.createBitmap(pixels,8,8,Bitmap.Config.ARGB_8888)
         invalidateSelf()
@@ -73,29 +75,26 @@ class GlassMaterial(context: Context, radiusDp: Float, private val dark: Boolean
         rect.set(bounds.left+edge,bounds.top+edge,bounds.right-edge,bounds.bottom-edge)
         path.reset()
         if(rect.width()<=0f || rect.height()<=0f) { face=null;rim=null;glint=null;return }
-        val r=min(radius,min(rect.width(),rect.height())/2f)
+        glasmioContour(path,rect,radius)
         val l=rect.left; val t=rect.top; val rr=rect.right; val bb=rect.bottom
-        val k=r*.68f
-        path.moveTo(l+r,t);path.lineTo(rr-r,t);path.cubicTo(rr-r+k,t,rr,t+r-k,rr,t+r)
-        path.lineTo(rr,bb-r);path.cubicTo(rr,bb-r+k,rr-r+k,bb,rr-r,bb)
-        path.lineTo(l+r,bb);path.cubicTo(l+r-k,bb,l,bb-r+k,l,bb-r)
-        path.lineTo(l,t+r);path.cubicTo(l,t+r-k,l+r-k,t,l+r,t);path.close()
-        val base=if(dark) 0xFF1C1C1E.toInt() else 0xFFF8F8FA.toInt()
-        val diffusion=if(dark) .72f else .78f
-        var top=mix(topTint,base,diffusion);var bottom=mix(bottomTint,base,diffusion)
+        val base=baseColor()
+        // Source regular-container alpha is the blend weight, not a second custom theme.
+        val diffusion=Color.alpha(palette.container)/255f
+        var top=mix(GlasmioTokens.attenuate(topTint,dark,isLarge),base,diffusion)
+        var bottom=mix(GlasmioTokens.attenuate(bottomTint,dark,isLarge),base,diffusion)
         if(prominent) {
-            val accent=if(dark) Color.WHITE else 0xFFD1D1D6.toInt()
-            top=mix(top,accent,if(dark) .24f else .45f)
-            bottom=mix(bottom,accent,if(dark) .17f else .32f)
+            // Semantic prominent tint, darkened only for white text contrast.
+            val accent=GlasmioTokens.mix(palette.accent,Color.BLACK,.24f)
+            val tint=Color.alpha(palette.prominentContainer)/255f
+            top=mix(top,accent,tint); bottom=mix(bottom,accent,tint)
         }
-        face=LinearGradient(l,t,rr,bb,intArrayOf(mix(top,Color.WHITE,if(dark) .10f else .40f),
-            top,bottom,mix(bottom,Color.BLACK,if(dark) .23f else .05f)),
+        face=LinearGradient(l,t,rr,bb,intArrayOf(mix(top,Color.WHITE,if(dark) .07f else .17f),
+            top,bottom,mix(bottom,Color.BLACK,if(dark) .12f else .04f)),
             floatArrayOf(0f,.22f,.73f,1f),Shader.TileMode.CLAMP)
-        rim=LinearGradient(l,t,rr,bb,intArrayOf(if(dark) 0xA8FFFFFF.toInt() else Color.WHITE,
-            if(dark) 0x20FFFFFF else 0x809999AA.toInt(),if(dark) 0x38FFFFFF else 0x40BBBBCC,
-            if(dark) 0x78FFFFFF else 0xE6FFFFFF.toInt()),floatArrayOf(0f,.38f,.70f,1f),Shader.TileMode.CLAMP)
-        glint=LinearGradient(l,t,l,bb,intArrayOf(if(dark) 0x40FFFFFF else 0x9FFFFFFF.toInt(),0x00FFFFFF,
-            0x00FFFFFF,if(dark) 0x1CFFFFFF else 0x50FFFFFF),
+        rim=LinearGradient(l,t,rr,bb,intArrayOf(palette.subtleStroke, palette.separator,
+            palette.separator,palette.subtleStroke),floatArrayOf(0f,.38f,.70f,1f),Shader.TileMode.CLAMP)
+        glint=LinearGradient(l,t,l,bb,intArrayOf(GlasmioTokens.withAlpha(Color.WHITE,if(dark) 18 else 42),
+            Color.TRANSPARENT,Color.TRANSPARENT,GlasmioTokens.withAlpha(Color.WHITE,if(dark) 8 else 22)),
             floatArrayOf(0f,.17f,.83f,1f),Shader.TileMode.CLAMP)
     }
     override fun draw(canvas:Canvas) {
@@ -107,11 +106,11 @@ class GlassMaterial(context: Context, radiusDp: Float, private val dark: Boolean
             paint.shader=null;paint.isFilterBitmap=true;paint.alpha=drawAlpha
             canvas.drawBitmap(sample,null,rect,paint);canvas.restoreToCount(save)
         }
-        paint.shader=f;paint.alpha=if(sample!=null) (drawAlpha*.79f).roundToInt() else drawAlpha
+        paint.shader=f;paint.alpha=if(sample!=null) (drawAlpha*Color.alpha(palette.container)/255f).roundToInt() else drawAlpha
         canvas.drawPath(path,paint)
         paint.shader=glint;paint.alpha=drawAlpha;canvas.drawPath(path,paint)
         if(state.any { it==android.R.attr.state_pressed }) {
-            paint.shader=null;paint.color=if(dark) 0x26FFFFFF else 0x16000000
+            paint.shader=null;paint.color=palette.restingLens
             paint.alpha=(Color.alpha(paint.color)*drawAlpha/255f).roundToInt()
             canvas.drawPath(path,paint)
         }

@@ -35,9 +35,7 @@ import java.util.List;
 public class AccountPickerActivity extends Activity {
     public static final String EXTRA_COLD_START = "cold_start";
     private static final int REQ_ADD_ACCOUNT = 201;
-    private static final int[] AVATAR_PALETTE = {
-            0xFF2B6F56, 0xFF3E5C8A, 0xFF7A4B78, 0xFF8A5D3B, 0xFF356E78, 0xFF6B5B95
-    };
+
 
     private boolean coldStart;
     private FrameLayout root;
@@ -122,7 +120,7 @@ public class AccountPickerActivity extends Activity {
         stage.setClipToPadding(false);
         Ui.padding(stage, 12, 52, 12, 18);
 
-        TextView title = Ui.bold(this, "选择账号", 30, Ui.TEXT);
+        TextView title = Ui.bold(this, "选择账号", 34, Ui.TEXT);
         title.setGravity(Gravity.CENTER);
         stage.addView(title, Ui.lp(-2, -2));
 
@@ -212,12 +210,12 @@ public class AccountPickerActivity extends Activity {
         Ui.padding(card, 14, 22, 14, 16);
 
         final RoundFrame avatarFrame = RoundFrame.circle(c);
-        int bgColor = AVATAR_PALETTE[Math.abs(rec.id.hashCode()) % AVATAR_PALETTE.length];
+        int bgColor = Ui.SURFACE_3;
         avatarFrame.setBackgroundColor(bgColor);
 
         String display = rec.displayName();
         String firstChar = display.substring(0, display.offsetByCodePoints(0, 1));
-        TextView initTv = Ui.bold(c, firstChar, 32, Color.WHITE);
+        TextView initTv = Ui.bold(c, firstChar, 34, Ui.TEXT);
         initTv.setGravity(Gravity.CENTER);
         avatarFrame.addView(initTv, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -266,13 +264,13 @@ public class AccountPickerActivity extends Activity {
             float scale = f ? 1.05f : 1f;
             card.animate().scaleX(scale).scaleY(scale).setDuration(140).setInterpolator(Ui.ease()).start();
             if (f) {
-                card.setBackground(Ui.roundStroke(c, 0x1CFFFFFF, 22, Ui.FOCUS_RING, 2.2f));
+                card.setBackground(Ui.roundStroke(c, Ui.FILL, 26, Ui.FOCUS_RING, 2.2f));
                 avatarFrame.setRing(true, Ui.FOCUS_RING, 2.5f);
                 nameTv.setTextColor(Ui.ACCENT_TEXT);
                 statusTv.setTextColor(valid ? Ui.ACCENT_TEXT : Ui.GOLD);
             } else {
                 card.setBackground(Ui.roundStroke(c, Ui.SURFACE, 26,
-                        isActiveId ? 0x55F6F4EF : Ui.SEPARATOR, 1f));
+                        isActiveId ? Ui.FOCUS_RING : Ui.SEPARATOR, 1f));
                 avatarFrame.setRing(false, 0, 0f);
                 nameTv.setTextColor(Ui.TEXT);
                 statusTv.setTextColor(baseStatusColor);
@@ -328,7 +326,7 @@ public class AccountPickerActivity extends Activity {
             float scale = f ? 1.05f : 1f;
             card.animate().scaleX(scale).scaleY(scale).setDuration(140).setInterpolator(Ui.ease()).start();
             if (f) {
-                card.setBackground(Ui.roundStroke(c, 0x1CFFFFFF, 22, Ui.FOCUS_RING, 2.2f));
+                card.setBackground(Ui.roundStroke(c, Ui.FILL, 26, Ui.FOCUS_RING, 2.2f));
                 circle.setBackground(Ui.pill(c, Ui.FOCUS_FILL));
                 plus.setColor(Ui.ON_FOCUS);
                 nameTv.setTextColor(Ui.ACCENT_TEXT);
@@ -358,11 +356,11 @@ public class AccountPickerActivity extends Activity {
     private TextView buildRemovePill() {
         final Context c = this;
         final TextView btn = Ui.action(c, "移除账号", IconView.TRASH, false);
-        btn.setTextSize(12.5f);
+        Ui.applyTextPreset(btn,13,false);
         Ui.padding(btn, 16, 0, 16, 0);
         btn.setOnFocusChangeListener((v, has) -> {
             if (has) {
-                btn.setBackground(Ui.pill(c, 0xFFFF4D4F));
+                btn.setBackground(Ui.pill(c, Ui.destructive()));
                 btn.setTextColor(Color.WHITE);
                 Ui.tintIcons(btn, Color.WHITE);
                 btn.setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
