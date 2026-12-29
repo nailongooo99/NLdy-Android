@@ -34,7 +34,7 @@ public final class LikeBurstView extends View {
         ringPaint.setStyle(Paint.Style.STROKE);
         sparkPaint.setStyle(Paint.Style.FILL);
         heartPaint.setShader(new LinearGradient(0, -baseRadius, 0, baseRadius,
-                0xFFFF5E7E, 0xFFFE2C55, Shader.TileMode.CLAMP));
+                0xFFFF5E7E, 0xFFFF4245, Shader.TileMode.CLAMP));
         setClickable(false);
         setFocusable(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -71,7 +71,7 @@ public final class LikeBurstView extends View {
         if (p >= 0.05f && p <= 0.62f) {
             float rt = EASE_OUT.getInterpolation((p - 0.05f) / 0.57f);
             float radius = baseRadius * (0.45f + 1.55f * rt);
-            ringPaint.setColor(0xFFFE2C55);
+            ringPaint.setColor(0xFFFF4245);
             ringPaint.setAlpha(Math.round(210 * (1f - rt)));
             ringPaint.setStrokeWidth(Math.max(1.5f, baseRadius * 0.14f * (1f - rt * 0.85f)));
             canvas.drawCircle(cx, cy, radius, ringPaint);

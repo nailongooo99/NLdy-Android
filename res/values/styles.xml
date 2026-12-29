@@ -3,8 +3,8 @@
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowFullscreen">false</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:windowBackground">#FF090A0D</item>
-        <item name="android:colorAccent">#FFFE2C55</item>
+        <item name="android:windowBackground">#FF000000</item>
+        <item name="android:colorAccent">#FFFF4245</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
 </resources>

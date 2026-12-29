@@ -298,6 +298,8 @@ public class LivePageView extends FrameLayout {
         LinearLayout controls = Ui.row(c);
         controls.setGravity(Gravity.CENTER_VERTICAL);
         controls.setClipChildren(false);
+        controls.setBackground(Ui.glass(c, 100, true, false));
+        Ui.padding(controls, 6, 4, 6, 4);
         followButton = liveButton(controls, "关注", "关注主播", IconView.PLUS, () -> actions.onFollow());
         liveButton(controls, "指定房间", "进入指定直播间", IconView.LOCATE, () -> actions.onOpenRoom());
         settingsButton = liveButton(controls, "设置", "播放与弹幕设置", IconView.SLIDERS, () -> actions.onPlaybackSettings());
@@ -324,8 +326,8 @@ public class LivePageView extends FrameLayout {
         boolean showPlay = !wantPlay;
         centerToggleIcon.setType(showPlay ? IconView.PLAY : IconView.PAUSE);
         centerToggle.setBackground(focused
-                ? Ui.pill(c, 0xFFF6F4EF)
-                : Ui.roundStroke(c, 0x59000000, 36, 0x40FFFFFF, 1));
+                ? Ui.pill(c, 0xFFFFFFFF)
+                : Ui.glass(c, 36, true, false));
         centerToggleIcon.setColor(focused ? 0xFF0B0C10 : 0xFFFFFFFF);
         centerToggle.setContentDescription(showPlay ? "播放" : "暂停");
     }

@@ -10,7 +10,7 @@ import android.view.Window;
 import android.view.WindowManager;
 
 public final class Theme {
-    public static final int RED = 0xFFFE2C55;
+    public static final int RED = 0xFFFF4245;
     public static final int CYAN = 0xFF25F4EE;
     public static final int DARK_BG = 0xFF0B0B0F;
     public static final int DARK_CARD = 0xFF17171E;
@@ -22,12 +22,12 @@ public final class Theme {
 
     private Theme() {}
 
-    public static int bg(Context c) { return BG; }
-    public static int card(Context c) { return DARK_CARD; }
-    public static int text(Context c) { return DARK_TEXT; }
-    public static int sub(Context c) { return DARK_SUB; }
-    public static int line(Context c) { return LINE; }
-    public static int soft(Context c) { return SOFT; }
+    public static int bg(Context c) { return ink.pengfei.douyin.ui.Ui.BG; }
+    public static int card(Context c) { return ink.pengfei.douyin.ui.Ui.SURFACE; }
+    public static int text(Context c) { return ink.pengfei.douyin.ui.Ui.TEXT; }
+    public static int sub(Context c) { return ink.pengfei.douyin.ui.Ui.TEXT_2; }
+    public static int line(Context c) { return ink.pengfei.douyin.ui.Ui.SEPARATOR; }
+    public static int soft(Context c) { return ink.pengfei.douyin.ui.Ui.SURFACE_2; }
 
     public static void applyWindow(Activity a) {
         ink.pengfei.douyin.ui.Ui.applyTheme(a);

@@ -28,8 +28,8 @@ public final class AppDialog {
         Dialog d = new Dialog(host);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout panel = Ui.column(host);
-        Ui.padding(panel, 28, 24, 28, 24);
-        panel.setBackground(Ui.roundStroke(host, Ui.SURFACE, 20, Ui.SEPARATOR, 1));
+        Ui.padding(panel, 20, 22, 20, 18);
+        panel.setBackground(Ui.sheet(host, false));
         panel.addView(Ui.text(host, title, 22, Ui.TEXT, true), Ui.lp(-1, -2));
         if (message != null && !message.isEmpty()) {
             TextView body = Ui.text(host, message, 15, Ui.TEXT_2, false);
@@ -38,17 +38,17 @@ public final class AppDialog {
             panel.addView(body, lp);
         }
         LinearLayout actions = Ui.row(host);
-        actions.setGravity(Gravity.RIGHT);
+        actions.setGravity(Gravity.END);
         LinearLayout.LayoutParams ap = Ui.lp(-1, -2);
         ap.topMargin = Ui.dp(host, 24);
         panel.addView(actions, ap);
         TextView cancel = Ui.action(host, "取消", -1, false);
         cancel.setOnClickListener(v -> d.dismiss());
-        actions.addView(cancel, Ui.lp(-2, Ui.dp(host, 46)));
+        actions.addView(cancel, Ui.lp(0, Ui.dp(host, 48), 1f));
         TextView ok = Ui.action(host, action, -1, false);
         ok.setOnClickListener(v -> { d.dismiss(); accept.run(); });
-        LinearLayout.LayoutParams op = Ui.lp(-2, Ui.dp(host, 46));
-        op.leftMargin = Ui.dp(host, 18);
+        LinearLayout.LayoutParams op = Ui.lp(0, Ui.dp(host, 48), 1f);
+        op.leftMargin = Ui.dp(host, 8);
         actions.addView(ok, op);
         d.setContentView(panel);
         Ui.popIn(panel);
@@ -58,7 +58,7 @@ public final class AppDialog {
         Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            w.setLayout(Math.min(Ui.dp(host, 520),
+            w.setLayout(Math.min(Ui.dp(host, 340),
                     host.getResources().getDisplayMetrics().widthPixels - Ui.dp(host, 40)), -2);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             w.setDimAmount(.55f);
@@ -87,7 +87,7 @@ public final class AppDialog {
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout panel = Ui.column(host);
         Ui.padding(panel, 24, 22, 24, 18);
-        panel.setBackground(Ui.roundStroke(host, Ui.SURFACE, 20, Ui.SEPARATOR, 1));
+        panel.setBackground(Ui.sheet(host, false));
         panel.addView(Ui.text(host, title, 21, Ui.TEXT, true), Ui.lp(-1, -2));
         if (hint != null && !hint.isEmpty()) {
             TextView h = Ui.text(host, hint, 13, Ui.TEXT_3, false);
@@ -141,12 +141,12 @@ public final class AppDialog {
                 d.dismiss();
                 pick.pick(idx);
             });
-            LinearLayout.LayoutParams lp = Ui.lp(-1, Ui.dp(host, 50));
+            LinearLayout.LayoutParams lp = Ui.lp(-1, Ui.dp(host, 52));
             lp.bottomMargin = Ui.dp(host, 4);
             list.addView(row, lp);
             if (n == wantFocus) focus = row;
         }
-        int maxH = host.getResources().getDisplayMetrics().heightPixels - Ui.dp(host, 180);
+        int maxH = Math.max(Ui.dp(host, 52), host.getResources().getDisplayMetrics().heightPixels - Ui.dp(host, 180));
         panel.addView(scroll, Ui.lp(-1, Math.min(maxH, Ui.dp(host, 16 + options.length * 54))));
         TextView keyHint = Ui.text(host, "点击选项 · 返回或点击空白处关闭", 12, Ui.TEXT_4, false);
         keyHint.setGravity(Gravity.CENTER);
@@ -167,7 +167,7 @@ public final class AppDialog {
         Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            w.setLayout(Math.min(Ui.dp(host, 440),
+            w.setLayout(Math.min(Ui.dp(host, 380),
                     host.getResources().getDisplayMetrics().widthPixels - Ui.dp(host, 48)), -2);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             w.setDimAmount(.55f);
@@ -186,7 +186,7 @@ public final class AppDialog {
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout panel = Ui.column(host);
         Ui.padding(panel, 26, 22, 26, 22);
-        panel.setBackground(Ui.roundStroke(host, Ui.SURFACE, 18, Ui.SEPARATOR, 1));
+        panel.setBackground(Ui.sheet(host, false));
         panel.addView(Ui.text(host, "进入指定直播间", 20, Ui.TEXT, true), Ui.lp(-1, -2));
 
         TextView hint = Ui.text(host, "输入抖音直播间号或 live.douyin.com 链接。",
@@ -259,7 +259,7 @@ public final class AppDialog {
         }
 
         LinearLayout actions = Ui.row(host);
-        actions.setGravity(Gravity.RIGHT);
+        actions.setGravity(Gravity.END);
         LinearLayout.LayoutParams ap = Ui.lp(-1, -2);
         ap.topMargin = Ui.dp(host, 18);
         panel.addView(actions, ap);

@@ -97,7 +97,7 @@ public class FollowPage extends ShellPage {
         col = Ui.column(c);
         col.setClipChildren(false);
         col.setClipToPadding(false);
-        Ui.padding(col, 14, 16, 14, 24);
+        Ui.padding(col, 16, 16, 16, 24);
         scroll.addView(col, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         addView(scroll, new LayoutParams(-1, -1));
@@ -117,7 +117,7 @@ public class FollowPage extends ShellPage {
         if (!App.get().api().loggedIn()) {
             LinearLayout card = Ui.column(c);
             card.setGravity(Gravity.CENTER_HORIZONTAL);
-            card.setBackground(Ui.roundStroke(c, Ui.SURFACE, 20, Ui.SEPARATOR, 1));
+            card.setBackground(Ui.roundStroke(c, Ui.SURFACE, 26, Ui.SEPARATOR, 1));
             Ui.padding(card, 36, 36, 36, 36);
             card.addView(Ui.bold(c, "登录后查看关注直播与动态", 20, Ui.TEXT));
             TextView sub = Ui.text(c, "扫码登录抖音账号即可同步关注的开播主播与最新视频。", 13.5f, Ui.TEXT_3, false);
@@ -469,7 +469,7 @@ public class FollowPage extends ShellPage {
         box.setBackground(Ui.roundStroke(c, Ui.SURFACE, 14, Ui.SEPARATOR, 1));
 
         RoundFrame av = RoundFrame.circle(c);
-        av.setBackgroundColor(0xFFFE2C55);
+        av.setBackgroundColor(0xFFFF4245);
         av.setPadding(Ui.dp(c, 2), Ui.dp(c, 2), Ui.dp(c, 2), Ui.dp(c, 2));
         ImageView img = new ImageView(c);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -484,7 +484,7 @@ public class FollowPage extends ShellPage {
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView badge = Ui.bold(c, "LIVE", 10, Color.WHITE);
         Ui.padding(badge, 5, 1, 5, 1);
-        badge.setBackground(Ui.pill(c, 0xFFFE2C55));
+        badge.setBackground(Ui.pill(c, 0xFFFF4245));
         top.addView(badge, Ui.margin(-2, -2, 0, 0, Ui.dp(c, 6), 0));
         final TextView nick = Ui.ellipsis(c, room.nick.isEmpty() ? "直播中" : room.nick, 14, Ui.TEXT, 1);
         nick.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -539,7 +539,7 @@ public class FollowPage extends ShellPage {
             if (avWrap instanceof FrameLayout && ((FrameLayout) avWrap).getChildCount() >= 2) {
                 View ring = ((FrameLayout) avWrap).getChildAt(0);
                 View pill = ((FrameLayout) avWrap).getChildAt(1);
-                ring.setBackgroundColor(live != null ? 0xFFFE2C55 : Ui.SURFACE);
+                ring.setBackgroundColor(live != null ? 0xFFFF4245 : Ui.SURFACE);
                 pill.setVisibility(live != null ? VISIBLE : GONE);
             }
         }
@@ -564,7 +564,7 @@ public class FollowPage extends ShellPage {
 
         FrameLayout avWrap = new FrameLayout(c);
         RoundFrame av = RoundFrame.circle(c);
-        av.setBackgroundColor(initialLive != null ? 0xFFFE2C55 : Ui.SURFACE);
+        av.setBackgroundColor(initialLive != null ? 0xFFFF4245 : Ui.SURFACE);
         Ui.padding(av, 2, 2, 2, 2);
         ImageView img = new ImageView(c);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -574,7 +574,7 @@ public class FollowPage extends ShellPage {
 
         TextView pill = Ui.bold(c, "LIVE", 9, Color.WHITE);
         Ui.padding(pill, 4, 1, 4, 1);
-        pill.setBackground(Ui.pill(c, 0xFFFE2C55));
+        pill.setBackground(Ui.pill(c, 0xFFFF4245));
         pill.setVisibility(initialLive != null ? VISIBLE : GONE);
         FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         avWrap.addView(pill, pp);

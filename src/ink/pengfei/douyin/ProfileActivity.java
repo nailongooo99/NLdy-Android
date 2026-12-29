@@ -140,7 +140,7 @@ public class ProfileActivity extends Activity {
         FocusScrollView sv = new FocusScrollView(this);
         sv.setFillViewport(true);
         LinearLayout col = Ui.column(this);
-        Ui.padding(col, 14, 16, 14, 24);
+        Ui.padding(col, 16, 16, 16, 24);
         sv.addView(col, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         Ui.enter(col, 0, 12, 200);
@@ -188,7 +188,7 @@ public class ProfileActivity extends Activity {
 
         LinearLayout header = Ui.column(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setBackground(Ui.roundStroke(this, Ui.SURFACE, 20, Ui.SEPARATOR, 1));
+        header.setBackground(Ui.roundStroke(this, Ui.SURFACE, 26, Ui.SEPARATOR, 1));
         Ui.padding(header, 12, 16, 12, 16);
         String nick = p != null && p.nickname != null && !p.nickname.isEmpty()
                 ? p.nickname : (fallbackName == null || fallbackName.isEmpty() ? "抖音作者" : fallbackName);

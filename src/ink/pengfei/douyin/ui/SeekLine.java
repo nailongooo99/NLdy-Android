@@ -26,12 +26,12 @@ public class SeekLine extends View {
 
     public SeekLine(Context c) {
         super(c);
-        trackH = Ui.dp(c, 3);
-        dotR = Ui.dp(c, 6);
-        inset = dotR + Ui.dp(c, 2);
+        trackH = Ui.dp(c, 4);
+        dotR = Ui.dp(c, 5);
+        inset = dotR + Ui.dp(c, 12);
         track.setColor(0x66FFFFFF);
-        fill.setColor(Ui.PRIMARY);
-        dot.setColor(Ui.PRIMARY);
+        fill.setColor(0xFFFFFFFF);
+        dot.setColor(0xFFFFFFFF);
         setContentDescription("视频播放进度");
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }

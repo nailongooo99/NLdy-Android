@@ -12,16 +12,13 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/**
- * 抖音 TV 影院设计系统（Obsidian Stage + Warm Ivory Focus）：
- * 深曜石黑舞台 + 绒面分层质感 + 暖象牙白高对比焦点 + 抖音脉冲红语义点缀。
- */
+/** NLdy 自有 Java UI：采用 Glasmio 语义色、间距及玻璃材质角色。 */
 public final class Ui {
     public static final int THEME_DARK = 0, THEME_LIGHT = 1, THEME_SYSTEM = 2;
-    public static final String[] THEME_LABELS = {"曜石深色", "暖纸浅色", "跟随系统"};
-    public static final int VIDEO_TEXT = 0xFFF4F5F7;
-    public static final int VIDEO_MUTED = 0xFFC8CDD8;
-    public static final int VIDEO_ACCENT = 0xFFFE2C55;
+    public static final String[] THEME_LABELS = {"深色", "浅色", "跟随系统"};
+    public static final int VIDEO_TEXT = 0xFFFFFFFF;
+    public static final int VIDEO_MUTED = 0xB2EBEBF5;
+    public static final int VIDEO_ACCENT = 0xFFFF4245;
     public static int BG, GROUPED_BG, SURFACE, SURFACE_2, SURFACE_3, ELEVATED;
     public static int FILL, FILL_2, SEPARATOR;
     public static int PRIMARY, PRIMARY_DIM, ACCENT_TEXT, TINT_PRIMARY, ON_ACCENT, ACCENT, GOLD;
@@ -48,25 +45,25 @@ public final class Ui {
     }
 
     private static void setPalette(boolean light) {
-        BG = GROUPED_BG = light ? 0xFFF5F4F0 : 0xFF090A0D;
-        SURFACE = ELEVATED = light ? 0xFFFFFFFF : 0xFF13151B;
-        SURFACE_2 = light ? 0xFFECEAE4 : 0xFF1C1F28;
-        SURFACE_3 = light ? 0xFFE2DFD7 : 0xFF262A36;
-        FILL = light ? 0x14000000 : 0x1AFFFFFF;
-        SEPARATOR = light ? 0x2614161D : 0x20FFFFFF;
-        FILL_2 = light ? 0x0B000000 : 0x12FFFFFF;
-        PRIMARY = light ? 0xFF14161D : 0xFFF6F4EF;
-        PRIMARY_DIM = light ? 0xFF454A59 : 0xFFD6D2C9;
-        ACCENT_TEXT = light ? 0xFF14161D : 0xFFF6F4EF;
-        TINT_PRIMARY = light ? 0x1614161D : 0x24FFFFFF;
-        ON_ACCENT = light ? 0xFFF8F7F4 : 0xFF0B0C10;
-        ACCENT = 0xFFFE2C55;
-        GOLD = light ? 0xFFB87B14 : 0xFFF5B841;
-        TEXT = light ? 0xFF14161D : VIDEO_TEXT;
-        TEXT_2 = light ? 0xFF4D5260 : 0xFFA7AEBC;
-        TEXT_3 = light ? 0xFF7D8290 : 0xFF707786;
-        TEXT_4 = light ? 0xFFA6ABB8 : 0xFF4F5563;
-        SKELETON = light ? 0xFFE6E4DE : 0xFF191C24;
+        BG = GROUPED_BG = light ? 0xFFF2F2F6 : 0xFF000000;
+        SURFACE = ELEVATED = light ? 0xFFFFFFFF : 0xFF1C1C1E;
+        SURFACE_2 = light ? 0xFFE5E5EA : 0xFF2C2C2E;
+        SURFACE_3 = light ? 0xFFD1D1D6 : 0xFF3A3A3C;
+        FILL = light ? 0x1F767680 : 0x1FFFFFFF;
+        FILL_2 = light ? 0x0D767680 : 0x15FFFFFF;
+        SEPARATOR = light ? 0xFFE6E6E6 : 0x2BFFFFFF;
+        PRIMARY = light ? 0xFF000000 : 0xFFFFFFFF;
+        PRIMARY_DIM = light ? 0xFF3C3C43 : 0xFFEBEBF5;
+        ACCENT = light ? 0xFFFF3B30 : 0xFFFF4245;
+        ACCENT_TEXT = light ? 0xFF9C2119 : 0xFFFF696B;
+        TINT_PRIMARY = light ? 0x1F767680 : 0x24FFFFFF;
+        ON_ACCENT = light ? 0xFFFFFFFF : 0xFF000000;
+        GOLD = light ? 0xFF8A6800 : 0xFFFFD60A;
+        TEXT = PRIMARY;
+        TEXT_2 = light ? 0xFF64646C : 0xFFB4B4BE;
+        TEXT_3 = light ? 0xFF74747E : 0xFF92929C;
+        TEXT_4 = light ? 0xFF777780 : 0xFF90909A;
+        SKELETON = SURFACE_2;
         FOCUS_FILL = PRIMARY;
         ON_FOCUS = ON_ACCENT;
         FOCUS_RING = PRIMARY;
@@ -115,7 +112,7 @@ public final class Ui {
         LinearLayout badge = column(context);
         badge.setGravity(Gravity.CENTER);
         padding(badge, 24, 16, 24, 15);
-        badge.setBackground(roundStroke(context, 0xE213151B, 20, 0x2AFFFFFF, 1));
+        badge.setBackground(glass(context, GlassMaterial.REGULAR_RADIUS, true, false));
         IconView icon = new IconView(context, IconView.PAUSE, 24);
         icon.setColor(VIDEO_TEXT);
         badge.addView(icon, lp(dp(context, 30), dp(context, 30)));
@@ -142,6 +139,16 @@ public final class Ui {
     }
 
     // ------------------------------------------------------------ 形状
+
+    public static boolean dark() { return BG == 0xFF000000; }
+
+    public static GlassMaterial glass(Context c, float radius, boolean video, boolean prominent) {
+        return new GlassMaterial(c, radius, video || dark(), prominent, video);
+    }
+
+    public static GlassMaterial sheet(Context c, boolean video) {
+        return glass(c, GlassMaterial.SHEET_RADIUS, video, false);
+    }
 
     public static GradientDrawable round(Context c, int color, float radiusDp) {
         GradientDrawable d = new GradientDrawable();
@@ -268,8 +275,8 @@ public final class Ui {
     public static void buttonState(TextView view, boolean focused, boolean selected) {
         Context c = view.getContext();
         if (focused || view.getScaleX() != 1f) focus(view);
-        view.setBackground(pill(c, focused ? FOCUS_FILL : selected ? TINT_PRIMARY : FILL_2));
-        int foreground = focused ? ON_FOCUS : selected ? ACCENT_TEXT : TEXT;
+        view.setBackground(focused ? pill(c, FOCUS_FILL) : glass(c, 100, false, selected));
+        int foreground = focused ? ON_FOCUS : TEXT;
         view.setTextColor(foreground);
         tintIcons(view, foreground);
         view.setTypeface(Typeface.defaultFromStyle(
@@ -289,19 +296,19 @@ public final class Ui {
     public static TextView action(Context c, String label, int type, boolean primary) {
         TextView view = new ActionText(c);
         view.setText(label);
-        view.setTextSize(14);
+        view.setTextSize(15);
         view.setIncludeFontPadding(false);
         view.setTypeface(Typeface.defaultFromStyle(Typeface.NORMAL));
         view.setSingleLine(true);
         view.setEllipsize(TextUtils.TruncateAt.END);
         view.setGravity(Gravity.CENTER);
         view.setFocusable(true);
-        view.setMinHeight(dp(c, 44));
-        padding(view, 20, 0, 20, 0);
+        view.setMinHeight(dp(c, GlassMaterial.CONTROL_HEIGHT));
+        padding(view, 16, 0, 16, 0);
         if (type >= 0) icon(view, type, TEXT, 18);
         else view.setCompoundDrawables(null, null, null, null);
-        buttonState(view, false, false);
-        view.setOnFocusChangeListener((v, has) -> buttonState(view, has, false));
+        buttonState(view, false, primary);
+        view.setOnFocusChangeListener((v, has) -> buttonState(view, has, primary));
         return view;
     }
 
@@ -355,7 +362,7 @@ public final class Ui {
                 .setInterpolator(ease()).start();
     }
 
-    /** 标准缓出曲线（Material emphasized decelerate），所有位移/淡入动画共用。 */
+    /** 标准缓出曲线（Glasmio 风格的快速响应与缓出），所有位移/淡入动画共用。 */
     public static android.animation.TimeInterpolator ease() {
         return new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f);
     }
@@ -381,7 +388,7 @@ public final class Ui {
         v.animate().alpha(1f).setDuration(ms).setInterpolator(ease()).start();
     }
 
-    /** 曜石黑圆角品牌徽标，与影院暗色顶栏自然融为一体。 */
+    /** 品牌徽标：保留原有品牌素材。 */
     public static android.widget.FrameLayout brandIcon(Context c, int sizeDp) {
         android.widget.FrameLayout box = new android.widget.FrameLayout(c);
         float radius = Math.max(10f, Math.round(sizeDp * 0.28f));
@@ -452,7 +459,7 @@ public final class Ui {
             view.setTextColor(0xFFFFFFFF);
             view.setIncludeFontPadding(false);
             view.setGravity(Gravity.CENTER);
-            view.setBackground(roundStroke(c, 0xF0151820, 24, 0x2CFFFFFF, 1));
+            view.setBackground(glass(c, GlassMaterial.REGULAR_RADIUS, true, false));
             padding(view, 24, 13, 24, 13);
             view.setMaxWidth(dp(c, 720));
             view.setVisibility(View.GONE);
@@ -673,10 +680,10 @@ public final class Ui {
                     return;
                 }
 
-                int accent = focusColorOverride != 0 ? focusColorOverride : 0xFFF6F4EF;
+                int accent = focusColorOverride != 0 ? focusColorOverride : 0xFFFFFFFF;
                 if (focused) {
                     iconBadge.setBackground(pill(c, accent));
-                    icon.setColor(0xFF0B0C10);
+                    icon.setColor(0xFF000000);
                     label.setTextColor(accent);
                     label.setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
                 } else if (active && !likeStyle) {
@@ -685,7 +692,7 @@ public final class Ui {
                     label.setTextColor(accent);
                     label.setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
                 } else {
-                    iconBadge.setBackground(roundStroke(c, 0x8013151B, 22, 0x2EFFFFFF, 1));
+                    iconBadge.setBackground(glass(c, 100, true, false));
                     icon.setColor(0xF5FFFFFF);
                     label.setTextColor(0xEBFFFFFF);
                     label.setTypeface(Typeface.defaultFromStyle(Typeface.NORMAL));
@@ -735,14 +742,13 @@ public final class Ui {
         Context c = button.getContext();
         focus(button);
         if (focused) {
-            button.setBackground(pill(c, 0xFFF6F4EF));
-            button.setTextColor(0xFF0B0C10);
-            tintIcons(button, 0xFF0B0C10);
+            button.setBackground(pill(c, 0xFFFFFFFF));
+            button.setTextColor(0xFF000000);
+            tintIcons(button, 0xFF000000);
             button.setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
         } else {
-            button.setBackground(roundStroke(c, active ? 0x2CF6F4EF : 0x8013151B, 100,
-                    active ? 0x77F6F4EF : 0x2CFFFFFF, 1));
-            int fg = active ? 0xFFF6F4EF : 0xFFFFFFFF;
+            button.setBackground(glass(c, 100, true, active));
+            int fg = active ? 0xFFFFFFFF : 0xFFFFFFFF;
             button.setTextColor(fg);
             tintIcons(button, fg);
             button.setTypeface(Typeface.defaultFromStyle(active ? Typeface.BOLD : Typeface.NORMAL));
@@ -753,11 +759,11 @@ public final class Ui {
         Context c = button.getContext();
         focus(button);
         button.setBackground(focused
-                ? pill(c, 0xFFF6F4EF)
-                : roundStroke(c, 0x8013151B, 100, 0x2CFFFFFF, 1));
+                ? pill(c, 0xFFFFFFFF)
+                : glass(c, 100, true, false));
         Object tag = button.getTag();
         if (tag instanceof IconView) {
-            ((IconView) tag).setColor(focused ? 0xFF0B0C10 : 0xFFFFFFFF);
+            ((IconView) tag).setColor(focused ? 0xFF000000 : 0xFFFFFFFF);
         }
     }
 

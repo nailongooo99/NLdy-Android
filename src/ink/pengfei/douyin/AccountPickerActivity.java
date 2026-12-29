@@ -266,12 +266,12 @@ public class AccountPickerActivity extends Activity {
             float scale = f ? 1.05f : 1f;
             card.animate().scaleX(scale).scaleY(scale).setDuration(140).setInterpolator(Ui.ease()).start();
             if (f) {
-                card.setBackground(Ui.roundStroke(c, 0x1CF6F4EF, 22, Ui.FOCUS_RING, 2.2f));
+                card.setBackground(Ui.roundStroke(c, 0x1CFFFFFF, 22, Ui.FOCUS_RING, 2.2f));
                 avatarFrame.setRing(true, Ui.FOCUS_RING, 2.5f);
                 nameTv.setTextColor(Ui.ACCENT_TEXT);
                 statusTv.setTextColor(valid ? Ui.ACCENT_TEXT : Ui.GOLD);
             } else {
-                card.setBackground(Ui.roundStroke(c, Ui.SURFACE, 22,
+                card.setBackground(Ui.roundStroke(c, Ui.SURFACE, 26,
                         isActiveId ? 0x55F6F4EF : Ui.SEPARATOR, 1f));
                 avatarFrame.setRing(false, 0, 0f);
                 nameTv.setTextColor(Ui.TEXT);
@@ -328,13 +328,13 @@ public class AccountPickerActivity extends Activity {
             float scale = f ? 1.05f : 1f;
             card.animate().scaleX(scale).scaleY(scale).setDuration(140).setInterpolator(Ui.ease()).start();
             if (f) {
-                card.setBackground(Ui.roundStroke(c, 0x1CF6F4EF, 22, Ui.FOCUS_RING, 2.2f));
+                card.setBackground(Ui.roundStroke(c, 0x1CFFFFFF, 22, Ui.FOCUS_RING, 2.2f));
                 circle.setBackground(Ui.pill(c, Ui.FOCUS_FILL));
                 plus.setColor(Ui.ON_FOCUS);
                 nameTv.setTextColor(Ui.ACCENT_TEXT);
                 subTv.setTextColor(Ui.TEXT_2);
             } else {
-                card.setBackground(Ui.roundStroke(c, Ui.SURFACE, 22, Ui.SEPARATOR, 1f));
+                card.setBackground(Ui.roundStroke(c, Ui.SURFACE, 26, Ui.SEPARATOR, 1f));
                 circle.setBackground(Ui.roundStroke(c, Ui.FILL_2, 44, Ui.SEPARATOR, 1f));
                 plus.setColor(Ui.TEXT_2);
                 nameTv.setTextColor(Ui.TEXT);

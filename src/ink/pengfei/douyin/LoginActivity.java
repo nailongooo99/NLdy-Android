@@ -576,14 +576,14 @@ public class LoginActivity extends Activity {
                     : Ui.round(this, Ui.FILL, 14));
             mfaResendBtn.setTextColor(Ui.TEXT_3);
         } else {
-            mfaResendBtn.setBackground(Ui.round(this, focused ? Ui.PRIMARY : Ui.TINT_PRIMARY, 14));
+            mfaResendBtn.setBackground(focused ? Ui.pill(this, Ui.PRIMARY) : Ui.glass(this, 100, false, false));
             mfaResendBtn.setTextColor(focused ? Ui.ON_ACCENT : Ui.PRIMARY);
         }
     }
 
     private void paintConfirm(boolean focused) {
         if (mfaConfirmBtn == null) return;
-        mfaConfirmBtn.setBackground(Ui.round(this, focused ? Ui.PRIMARY : Ui.TINT_PRIMARY, 14));
+        mfaConfirmBtn.setBackground(focused ? Ui.pill(this, Ui.PRIMARY) : Ui.glass(this, 100, false, true));
         mfaConfirmBtn.setTextColor(focused ? Ui.ON_ACCENT : Ui.PRIMARY);
     }
 

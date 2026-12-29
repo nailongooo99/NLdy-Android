@@ -85,8 +85,8 @@ public class VideoPage extends FrameLayout {
     }
 
     /** 抖音原生标志点赞红与收藏金星色。 */
-    public static final int DOUYIN_RED = 0xFFFE2C55;
-    public static final int DOUYIN_GOLD = 0xFFFACE15;
+    public static final int DOUYIN_RED = 0xFFFF4245;
+    public static final int DOUYIN_GOLD = 0xFFFFD60A;
 
     private static final long CHROME_TIMEOUT_MS = 4500L;
     private static final long INFO_PREVIEW_TIMEOUT_MS = 4500L;
@@ -161,6 +161,7 @@ public class VideoPage extends FrameLayout {
     private final View bottomGrad;
     private final View rightGrad;
     private final LinearLayout bottomText;
+    private final GlassMaterial infoGlass, railGlass;
 
     private final SeekLine seek;
     private final TextView gestureHud;
@@ -413,13 +414,13 @@ public class VideoPage extends FrameLayout {
 
         bottomGrad = new View(c);
         bottomGrad.setBackground(Ui.scrimBottom(c));
-        LayoutParams bpGrad = new LayoutParams(LayoutParams.MATCH_PARENT, Ui.dp(c, 224));
+        LayoutParams bpGrad = new LayoutParams(LayoutParams.MATCH_PARENT, Ui.dp(c, 150));
         bpGrad.gravity = Gravity.BOTTOM;
         addView(bottomGrad, bpGrad);
 
         rightGrad = new View(c);
         rightGrad.setBackground(new GradientDrawable(GradientDrawable.Orientation.RIGHT_LEFT,
-                new int[]{0x99080A0C, 0x45080A0C, 0x00080A0C}));
+                new int[]{0x28000000, 0x10000000, 0x00000000}));
         LayoutParams rpGrad = new LayoutParams(Ui.dp(c, 138), LayoutParams.MATCH_PARENT);
         rpGrad.gravity = Gravity.END;
         addView(rightGrad, rpGrad);
@@ -507,7 +508,9 @@ public class VideoPage extends FrameLayout {
 
         bottomText = Ui.column(c);
         bottomText.setClipChildren(false);
-        Ui.padding(bottomText, 12, 12, 82, 36);
+        Ui.padding(bottomText, 12, 10, 12, 10);
+        infoGlass = Ui.glass(c, GlassMaterial.REGULAR_RADIUS, true, false);
+        bottomText.setBackground(infoGlass);
 
         LinearLayout authorRow = Ui.row(c);
         authorRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -516,15 +519,15 @@ public class VideoPage extends FrameLayout {
         author.setEllipsize(android.text.TextUtils.TruncateAt.END);
         author.setShadowLayer(Ui.dp(c, 4), 0, Ui.dp(c, 1.5f), 0xB3000000);
         author.setIncludeFontPadding(false);
-        authorRow.addView(author, Ui.lp(-2, -2));
+        authorRow.addView(author, Ui.lp(0, -2, 1f));
 
         qualityBadge = Ui.text(c, "", 10.5f, 0xF2FFFFFF, true);
         qualityBadge.setIncludeFontPadding(false);
         qualityBadge.setPadding(Ui.dp(c, 6), Ui.dp(c, 2), Ui.dp(c, 6), Ui.dp(c, 2));
-        qualityBadge.setBackground(Ui.roundStroke(c, 0x38000000, 5, 0x55FFFFFF, 0.8f));
+        qualityBadge.setBackground(Ui.glass(c, 100, true, false));
         qualityBadge.setVisibility(GONE);
         authorRow.addView(qualityBadge, Ui.margin(-2, -2, Ui.dp(c, 9), 0, 0, 0));
-        bottomText.addView(authorRow, Ui.lp(-2, -2));
+        bottomText.addView(authorRow, Ui.lp(-1, -2));
 
         desc = Ui.text(c, "", 14.5f, 0xF0FFFFFF, false);
         desc.setMaxLines(2);
@@ -550,12 +553,19 @@ public class VideoPage extends FrameLayout {
         time.setShadowLayer(Ui.dp(c, 3), 0, Ui.dp(c, 1), 0x99000000);
         details.addView(time, Ui.margin(-2, -2, Ui.dp(c, 14), 0, 0, 0));
         bottomText.addView(details, Ui.margin(-1, -2, 0, Ui.dp(c, 8), 0, 0));
-        addView(bottomText, new LayoutParams(-1, -2, Gravity.BOTTOM));
+        LayoutParams infoLp = new LayoutParams(-1, -2, Gravity.BOTTOM);
+        infoLp.leftMargin = Ui.dp(c, 12);
+        infoLp.rightMargin = Ui.dp(c, 82);
+        infoLp.bottomMargin = Ui.dp(c, 40);
+        addView(bottomText, infoLp);
 
         rightRail = Ui.column(c);
         rightRail.setGravity(Gravity.CENTER_HORIZONTAL);
         rightRail.setClipChildren(false);
         rightRail.setClipToPadding(false);
+        railGlass = Ui.glass(c, 100, true, false);
+        rightRail.setBackground(railGlass);
+        Ui.padding(rightRail, 3, 5, 3, 5);
 
         avatarButton = new AvatarRailButton(c, () -> {
             resetChromeTimeout();
@@ -566,7 +576,7 @@ public class VideoPage extends FrameLayout {
             if (has) resetChromeTimeout();
         });
         controlButtons.add(avatarButton);
-        rightRail.addView(avatarButton, Ui.margin(-2, -2, 0, 0, 0, Ui.dp(c, 6)));
+        authorRow.addView(avatarButton, 0, Ui.margin(Ui.dp(c, 48), Ui.dp(c, 48), 0, 0, Ui.dp(c, 6), 0));
 
         followLabel = railButton(rightRail, "关注", "关注作者", IconView.PLUS, 24, DOUYIN_RED,
                 () -> actions.onFollow());
@@ -582,17 +592,17 @@ public class VideoPage extends FrameLayout {
                 () -> actions.onControls());
 
         LayoutParams railLp = new LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
-        railLp.rightMargin = Ui.dp(c, 8);
-        railLp.bottomMargin = Ui.dp(c, 36);
+        railLp.rightMargin = Ui.dp(c, 12);
+        railLp.bottomMargin = Ui.dp(c, 40);
         addView(rightRail, railLp);
 
         seek = new SeekLine(c);
-        seek.setEdgeToEdge(true);
+        seek.setEdgeToEdge(false);
         addView(seek, new LayoutParams(-1, Ui.dp(c, 36), Gravity.BOTTOM));
         gestureHud = Ui.text(c, "", 14, Color.WHITE, true);
         gestureHud.setGravity(Gravity.CENTER);
         gestureHud.setPadding(Ui.dp(c, 14), Ui.dp(c, 8), Ui.dp(c, 14), Ui.dp(c, 8));
-        gestureHud.setBackground(Ui.pill(c, 0xB8000000));
+        gestureHud.setBackground(Ui.glass(c, 100, true, true));
         gestureHud.setVisibility(GONE);
         LayoutParams hudLp = new LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         hudLp.bottomMargin = Ui.dp(c, 62);
@@ -625,8 +635,8 @@ public class VideoPage extends FrameLayout {
         if (btn == null || icon == null) return;
         boolean focused = btn.hasFocus();
         btn.setBackground(focused
-                ? Ui.pill(c, 0xFFF6F4EF)
-                : Ui.roundStroke(c, 0x59000000, radiusDp, 0x40FFFFFF, 1));
+                ? Ui.pill(c, 0xFFFFFFFF)
+                : Ui.glass(c, radiusDp, true, false));
         icon.setColor(focused ? 0xFF0B0C10 : 0xFFFFFFFF);
         float scale = focused ? 1.08f : 1f;
         btn.setScaleX(scale);
@@ -647,7 +657,7 @@ public class VideoPage extends FrameLayout {
             if (hasFocus) resetChromeTimeout();
         });
         controlButtons.add(button);
-        col.addView(button, Ui.margin(-2, -2, 0, Ui.dp(context, 7), 0, 0));
+        col.addView(button, Ui.margin(-2, -2, 0, Ui.dp(context, 3), 0, 0));
         return button;
     }
 
@@ -700,7 +710,7 @@ public class VideoPage extends FrameLayout {
             animate().cancel();
             float s = f ? 1.12f : 1f;
             animate().scaleX(s).scaleY(s).setDuration(120).setInterpolator(Ui.ease()).start();
-            ring.setRing(true, f ? 0xFFF6F4EF : 0xEBFFFFFF, f ? 2.6f : 1.8f);
+            ring.setRing(true, f ? 0xFFFFFFFF : 0xEBFFFFFF, f ? 2.6f : 1.8f);
         }
     }
 
@@ -726,18 +736,19 @@ public class VideoPage extends FrameLayout {
             setClipToPadding(false);
             if (Build.VERSION.SDK_INT >= 26) setDefaultFocusHighlightEnabled(false);
             setContentDescription(description);
-            setMinimumWidth(Ui.dp(c, 56));
+            setMinimumWidth(Ui.dp(c, 52));
+            setMinimumHeight(Ui.dp(c, 48));
 
             iconBox = new FrameLayout(c);
             iconBox.setClipChildren(false);
             icon = new IconView(c, iconType, iconDp);
-            icon.setFilled(true);
+            icon.setFilled(false);
             icon.setShadow(Ui.dp(c, 3.5f), Ui.dp(c, 1.2f), 0x8C000000);
             iconBox.addView(icon, new FrameLayout.LayoutParams(
                     Ui.dp(c, iconDp), Ui.dp(c, iconDp), Gravity.CENTER));
-            addView(iconBox, Ui.lp(Ui.dp(c, 42), Ui.dp(c, 38)));
+            addView(iconBox, Ui.lp(Ui.dp(c, 44), Ui.dp(c, 30)));
 
-            label = Ui.text(c, fallbackText, 12f, 0xF5FFFFFF, true);
+            label = Ui.text(c, fallbackText, 11f, 0xF5FFFFFF, true);
             label.setSingleLine(true);
             label.setGravity(Gravity.CENTER);
             label.setIncludeFontPadding(false);
@@ -785,12 +796,13 @@ public class VideoPage extends FrameLayout {
             boolean colored = active && activeColor != 0;
             int iconColor = colored ? activeColor : 0xF2FFFFFF;
             icon.setColor(iconColor);
+            icon.setFilled(colored);
 
             if (f) {
-                int ringColor = colored ? activeColor : 0xFFF6F4EF;
+                int ringColor = colored ? activeColor : 0xFFFFFFFF;
                 int fillTint = colored ? Ui.alpha(activeColor, 0x3A) : 0x36FFFFFF;
                 iconBox.setBackground(Ui.roundStroke(c, fillTint, 21, ringColor, 2.2f));
-                label.setTextColor(colored ? 0xFFFFFFFF : 0xFFF6F4EF);
+                label.setTextColor(colored ? 0xFFFFFFFF : 0xFFFFFFFF);
             } else {
                 iconBox.setBackground(null);
                 label.setTextColor(0xF5FFFFFF);
@@ -807,7 +819,7 @@ public class VideoPage extends FrameLayout {
                 Ui.dp(getContext(), 32), Ui.dp(getContext(), 24));
         col.setBackground(Ui.roundStroke(getContext(), Ui.SURFACE, 18, Ui.SEPARATOR, 1));
         errorTitle = Ui.bold(getContext(), "这段视频暂时播不了", 18, Ui.TEXT);
-        errorHint = Ui.text(getContext(), "按 ↑ ↓ 切换视频", 13, Ui.TEXT_3, false);
+        errorHint = Ui.text(getContext(), "上下滑动切换视频", 13, Ui.TEXT_3, false);
         errorHint.setPadding(0, Ui.dp(getContext(), 8), 0, Ui.dp(getContext(), 16));
         TextView retry = Ui.text(getContext(), "重新加载", 14, Ui.ACCENT_TEXT, true);
         retry.setGravity(Gravity.CENTER);
@@ -1017,6 +1029,8 @@ public class VideoPage extends FrameLayout {
         danmaku.setPaused(!autoPlay);
         handler.removeCallbacks(danmakuPump);
         releasePlayer();
+        infoGlass.resetSample();
+        railGlass.resetSample();
         coverView.setTag(null);
         coverView.setImageDrawable(null);
         showCoverMask();
@@ -1410,7 +1424,7 @@ public class VideoPage extends FrameLayout {
         standbyMode = false;
         hideLoadingSpinner();
         errorTitle.setText("当前视频暂时无法播放");
-        errorHint.setText("按 ↑ ↓ 切换视频");
+        errorHint.setText("上下滑动切换视频");
         errorBox.setVisibility(VISIBLE);
         if (actions != null && item == target && target != null) {
             post(() -> {
@@ -1933,6 +1947,8 @@ public class VideoPage extends FrameLayout {
                 btn.setFocusableInTouchMode(focusable);
             }
         }
+        if (bottomText != null) bottomText.setDescendantFocusability(focusable && !clearScreen
+                ? FOCUS_AFTER_DESCENDANTS : FOCUS_BLOCK_DESCENDANTS);
         if (rightRail != null) {
             rightRail.setDescendantFocusability(focusable && !clearScreen
                     ? FOCUS_AFTER_DESCENDANTS : FOCUS_BLOCK_DESCENDANTS);
@@ -2604,7 +2620,23 @@ public class VideoPage extends FrameLayout {
         // Letterboxed/rotated frames generally leave the status area black.
         boolean lightTop = rotationDegrees == 0 && video.getTop() <= Ui.dp(getContext(), 2)
                 && top / count > 160;
+        infoGlass.setBackdrop(sampleTint(b, .18f, .68f), sampleTint(b, .28f, .92f));
+        railGlass.setBackdrop(sampleTint(b, .88f, .34f), sampleTint(b, .88f, .88f));
+        infoGlass.setFrameSample(b, .03f, .64f, .77f, .97f);
+        railGlass.setFrameSample(b, .80f, .25f, .99f, .97f);
         actions.onVideoColors(bottom, lightTop);
+    }
+
+    /** Average a small neighbourhood of the existing throttled frame sample. */
+    private static int sampleTint(android.graphics.Bitmap b, float fx, float fy) {
+        int r=0, g=0, blue=0;
+        for (int dy=-1;dy<=1;dy++) for (int dx=-1;dx<=1;dx++) {
+            int x=Math.max(0,Math.min(b.getWidth()-1,Math.round(fx*(b.getWidth()-1))+dx));
+            int y=Math.max(0,Math.min(b.getHeight()-1,Math.round(fy*(b.getHeight()-1))+dy));
+            int color=b.getPixel(x,y);
+            r+=Color.red(color); g+=Color.green(color); blue+=Color.blue(color);
+        }
+        return Color.rgb(r/9,g/9,blue/9);
     }
 
     private void updateProgress(long pos, long dur) {

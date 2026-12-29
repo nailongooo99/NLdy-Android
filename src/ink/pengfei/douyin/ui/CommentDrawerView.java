@@ -58,7 +58,8 @@ public class CommentDrawerView extends FrameLayout {
     private final FocusScrollView scroll;
     private final LinearLayout threadsBox;
     private final LinearLayout footerBox;
-    private final int panelWidthPx;
+    private boolean sideSheet;
+    private float handleStart, handleDistance;
 
     private final Set<String> seenCids = new HashSet<>();
     private final List<ThreadHolder> threads = new ArrayList<>();
@@ -105,37 +106,68 @@ public class CommentDrawerView extends FrameLayout {
         setClipChildren(false);
 
         GradientDrawable scrim = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0x12000000, 0x38000000, 0x80000000});
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x10000000, 0x30000000, 0x70000000});
         setBackground(scrim);
         setOnClickListener(v -> dismiss());
 
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
-        panelWidthPx = Math.max(1, Math.min(Ui.dp(c, 440), dm.widthPixels - Ui.dp(c, 16)));
+        sideSheet = dm.widthPixels >= Ui.dp(c, 600) && dm.widthPixels > dm.heightPixels;
 
         panel = Ui.column(c);
         panel.setClickable(true);
         panel.setFocusable(true);
         panel.setFocusableInTouchMode(true);
         if (android.os.Build.VERSION.SDK_INT >= 26) panel.setDefaultFocusHighlightEnabled(false);
-        panel.setBackground(Ui.roundStroke(c, 0xEE141A18, 20, Ui.SEPARATOR, 1));
+        panel.setBackground(Ui.sheet(c, true));
         panel.setElevation(Ui.dp(c, 16));
 
+        // 窄屏采用底部 Sheet；单独的拖拽柄不抢占评论列表滑动。
+        FrameLayout handle = new FrameLayout(c);
+        View grip = new View(c);
+        grip.setBackground(Ui.pill(c, 0x70FFFFFF));
+        handle.addView(grip, new FrameLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 4), Gravity.CENTER));
+        handle.setContentDescription("下拉关闭评论");
+        handle.setOnTouchListener((v, e) -> {
+            if (sideSheet || closing) return false;
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    panel.animate().cancel();
+                    handleStart = e.getRawY();
+                    handleDistance = 0f;
+                    return true;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (e.getPointerCount() != 1) { handleDistance=0; panel.setTranslationY(0f); return true; }
+                    handleDistance = Math.max(0f, e.getRawY() - handleStart);
+                    panel.setTranslationY(handleDistance);
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                    if (handleDistance > Ui.dp(c, 72)) dismiss();
+                    else panel.animate().translationY(0f).setDuration(220).setInterpolator(Ui.ease()).start();
+                    v.performClick();
+                    return true;
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    panel.animate().translationY(0f).setDuration(180).setInterpolator(Ui.ease()).start();
+                    return true;
+                default: return true;
+            }
+        });
+        panel.addView(handle, Ui.lp(-1, Ui.dp(c, 28)));
         // 顶部标题栏
         LinearLayout header = Ui.row(c);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        Ui.padding(header, 18, 15, 18, 13);
+        Ui.padding(header, 18, 0, 18, 10);
         long initCount = aweme == null ? 0L : aweme.commentCount;
         titleView = Ui.bold(c, initCount > 0 ? ("评论 · " + Ui.count(initCount)) : "评论", 17, Ui.VIDEO_TEXT);
         header.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView hint = Ui.action(c, "关闭", IconView.BACK, false);
+        TextView hint = Ui.overlayControlButton(c, "关闭", "关闭评论", IconView.BACK, this::dismiss);
         hint.setOnClickListener(v -> dismiss());
         header.addView(hint, Ui.lp(-2, -2));
         panel.addView(header, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         View divider = new View(c);
-        divider.setBackgroundColor(Ui.SEPARATOR);
+        divider.setBackgroundColor(0x2BFFFFFF);
         panel.addView(divider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Ui.dp(c, 1))));
 
@@ -166,19 +198,32 @@ public class CommentDrawerView extends FrameLayout {
         panel.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        LayoutParams pp = new LayoutParams(panelWidthPx, LayoutParams.MATCH_PARENT, Gravity.END);
-        pp.topMargin = Ui.dp(c, 10);
-        pp.bottomMargin = Ui.dp(c, 10);
-        pp.rightMargin = Ui.dp(c, 8);
+        LayoutParams pp = sheetParams(dm.widthPixels, dm.heightPixels);
         addView(panel, pp);
-
         setAlpha(0f);
-        panel.setTranslationX(panelWidthPx * 0.45f);
-        animate().alpha(1f).setDuration(180).setInterpolator(Ui.ease()).start();
-        panel.animate().translationX(0f).setDuration(210).setInterpolator(Ui.ease()).start();
+        if (sideSheet) panel.setTranslationX(pp.width * .45f);
+        else panel.setTranslationY(pp.height * .45f);
+        animate().alpha(1f).setDuration(220).setInterpolator(Ui.ease()).start();
+        panel.animate().translationX(0f).translationY(0f).setDuration(290).setInterpolator(Ui.ease()).start();
 
         panel.requestFocus();
         loadFirstPage();
+    }
+
+    private LayoutParams sheetParams(int width, int height) {
+        int margin = Ui.dp(getContext(), 8);
+        GlassPolicy.SheetSize size = GlassPolicy.sheet(width, height, getResources().getDisplayMetrics().density);
+        sideSheet = size.side;
+        LayoutParams p = new LayoutParams(size.width,size.height,
+                (sideSheet ? Gravity.END : Gravity.CENTER_HORIZONTAL) | Gravity.BOTTOM);
+        p.bottomMargin = margin;
+        p.rightMargin = sideSheet ? margin : 0;
+        return p;
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w,h,oldw,oldh);
+        if (w > 0 && h > 0 && !closing) panel.setLayoutParams(sheetParams(w,h));
     }
 
     public void focusInitial() {
@@ -198,7 +243,8 @@ public class CommentDrawerView extends FrameLayout {
         animate().cancel();
         panel.animate().cancel();
         animate().alpha(0f).setDuration(160).setInterpolator(Ui.ease()).start();
-        panel.animate().translationX(panelWidthPx * 0.45f).setDuration(160)
+        panel.animate().translationX(sideSheet ? panel.getWidth() : 0f)
+                .translationY(sideSheet ? 0f : panel.getHeight()).setDuration(220)
                 .setInterpolator(Ui.ease())
                 .withEndAction(this::detachSelf)
                 .start();
@@ -400,10 +446,10 @@ public class CommentDrawerView extends FrameLayout {
         // 头像
         int avatarDp = isReply ? 22 : 30;
         RoundFrame avatarBox = RoundFrame.circle(c);
-        avatarBox.setBackgroundColor(0xFF2B3531);
+        avatarBox.setBackgroundColor(0xFF3A3A3C);
         String nick = item.userName == null || item.userName.isEmpty() ? "抖" : item.userName;
         String initial = nick.substring(0, nick.offsetByCodePoints(0, 1));
-        TextView initTv = Ui.bold(c, initial, isReply ? 10 : 12, 0xFFF6F4EF);
+        TextView initTv = Ui.bold(c, initial, isReply ? 10 : 12, 0xFFFFFFFF);
         initTv.setGravity(Gravity.CENTER);
         avatarBox.addView(initTv, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         ImageView avatarIv = new ImageView(c);
@@ -434,7 +480,7 @@ public class CommentDrawerView extends FrameLayout {
                     Ui.margin(-2, -2, Ui.dp(c, 6), 0, 0, 0));
         }
         if (item.pinned && !isReply) {
-            nameRow.addView(makeTagBadge(c, "置顶", 0x24F6F4EF, 0xFFF6F4EF),
+            nameRow.addView(makeTagBadge(c, "置顶", 0x24F6F4EF, 0xFFFFFFFF),
                     Ui.margin(-2, -2, Ui.dp(c, 5), 0, 0, 0));
         }
 
@@ -455,7 +501,7 @@ public class CommentDrawerView extends FrameLayout {
         if (isReply && item.replyToUserName != null && !item.replyToUserName.isEmpty()) {
             String prefix = "回复 @" + item.replyToUserName + "：";
             SpannableString sp = new SpannableString(prefix + item.text);
-            sp.setSpan(new ForegroundColorSpan(0xFFF6F4EF), 2, prefix.length() - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sp.setSpan(new ForegroundColorSpan(0xFFFFFFFF), 2, prefix.length() - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             contentTv.setText(sp);
         } else {
             contentTv.setText(item.text);
@@ -478,7 +524,7 @@ public class CommentDrawerView extends FrameLayout {
 
         metaRow.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
         if (!isReply && holderIfRoot != null) {
-            TextView replyHint = Ui.text(c, "", 11.5f, 0xFFF6F4EF, true);
+            TextView replyHint = Ui.text(c, "", 11.5f, 0xFFFFFFFF, true);
             replyHint.setSingleLine(true);
             holderIfRoot.replyHintView = replyHint;
             metaRow.addView(replyHint, Ui.margin(-2, -2, Ui.dp(c, 8), 0, 0, 0));
@@ -630,7 +676,7 @@ public class CommentDrawerView extends FrameLayout {
     }
 
     private static TextView makeReplyActionPill(Context c, String label, boolean accentText) {
-        final TextView tv = Ui.text(c, label, 11.5f, accentText ? 0xFFF6F4EF : Ui.TEXT_2, true);
+        final TextView tv = Ui.text(c, label, 11.5f, accentText ? 0xFFFFFFFF : Ui.TEXT_2, true);
         tv.setGravity(Gravity.CENTER);
         tv.setSingleLine(true);
         tv.setFocusable(true);
@@ -639,8 +685,8 @@ public class CommentDrawerView extends FrameLayout {
         Ui.padding(tv, 12, 0, 12, 0);
         final Runnable paint = () -> {
             boolean f = tv.hasFocus();
-            tv.setBackground(Ui.pill(c, f ? 0xFFF6F4EF : 0x1AFFFFFF));
-            tv.setTextColor(f ? 0xFF0B0C10 : (accentText ? 0xFFF6F4EF : 0xCCFFFFFF));
+            tv.setBackground(Ui.pill(c, f ? 0xFFFFFFFF : 0x1AFFFFFF));
+            tv.setTextColor(f ? 0xFF000000 : (accentText ? 0xFFFFFFFF : 0xCCFFFFFF));
             tv.setTypeface(Typeface.defaultFromStyle(f || accentText ? Typeface.BOLD : Typeface.NORMAL));
         };
         paint.run();

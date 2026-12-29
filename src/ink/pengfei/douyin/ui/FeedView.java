@@ -1375,7 +1375,7 @@ public class FeedView extends FrameLayout {
         menu.setOnClickListener(v -> closeMenu(true));
 
         LinearLayout panel = Ui.column(getContext());
-        panel.setBackground(Ui.roundStroke(getContext(), Ui.SURFACE, 20, Ui.SEPARATOR, 1));
+        panel.setBackground(Ui.sheet(getContext(), false));
         Ui.padding(panel, 14, 18, 14, 14);
         panel.setClickable(true);
 
@@ -1528,7 +1528,10 @@ public class FeedView extends FrameLayout {
         CommentDrawerView drawer = new CommentDrawerView(getContext(), a, new CommentDrawerView.Listener() {
             @Override public void onDismissed() {
                 commentDrawer = null;
-                if (!overlayOpen()) requestFocus();
+                if (!overlayOpen()) {
+                    requestFocus();
+                    if (pages[curSlot] != null && current() == a) pages[curSlot].showInfoPreview();
+                }
                 advanceWhenReady();
             }
 

@@ -91,7 +91,7 @@ public class MePage extends ShellPage {
         col = Ui.column(c);
         col.setClipChildren(false);
         col.setClipToPadding(false);
-        Ui.padding(col, 14, 16, 14, 24);
+        Ui.padding(col, 16, 16, 16, 24);
         scroll.addView(col, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         addView(scroll, new LayoutParams(-1, -1));
@@ -204,9 +204,10 @@ public class MePage extends ShellPage {
 
         // 1. 顶部无框轻量化个人资料区（直接融入深色背景，不用卡片壳）
         LinearLayout header = Ui.column(c);
-        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setGravity(Gravity.CENTER_HORIZONTAL);
+        header.setBackground(Ui.round(c, Ui.SURFACE, 26));
         header.setClipChildren(false);
-        Ui.padding(header, 4, 8, 4, 8);
+        Ui.padding(header, 16, 20, 16, 16);
 
         RoundFrame portrait = RoundFrame.circle(c);
         portrait.setBackgroundColor(Ui.PRIMARY);
@@ -219,12 +220,15 @@ public class MePage extends ShellPage {
         header.addView(portrait, Ui.lp(Ui.dp(c, 72), Ui.dp(c, 72)));
 
         LinearLayout info = Ui.column(c);
-        Ui.padding(info, 20, 0, 16, 0);
+        Ui.padding(info, 0, 12, 0, 0);
+        info.setGravity(Gravity.CENTER_HORIZONTAL);
         accountName = Ui.ellipsis(c, "", 24, Ui.TEXT, 1);
         accountName.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        accountName.setGravity(Gravity.CENTER);
         info.addView(accountName);
         accountBio = Ui.ellipsis(c, "", 13, Ui.TEXT_3, 1);
         accountBio.setSingleLine(true);
+        accountBio.setGravity(Gravity.CENTER);
         info.addView(accountBio, Ui.margin(-1, -2, 0, Ui.dp(c, 6), 0, 0));
         header.addView(info, Ui.lp(-1, -2));
 
@@ -269,6 +273,8 @@ public class MePage extends ShellPage {
         LinearLayout tabRow = Ui.row(c);
         tabRow.setGravity(Gravity.CENTER_VERTICAL);
         tabRow.setClipChildren(false);
+        tabRow.setBackground(Ui.round(c, Ui.SURFACE_2, 26));
+        Ui.padding(tabRow, 4, 4, 4, 4);
         for (int i = 0; i < TAB_NAMES.length; i++) {
             if (!logged && i < 3) {
                 tabViews[i] = null;
@@ -376,13 +382,13 @@ public class MePage extends ShellPage {
                 tabLabels[i].setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
                 if (tabLines[i] != null) tabLines[i].setVisibility(View.INVISIBLE);
             } else {
-                tab.setBackground(null);
-                tabLabels[i].setTextColor(active ? Ui.ACCENT_TEXT : Ui.TEXT_3);
+                tab.setBackground(active ? Ui.glass(c, 100, false, true) : null);
+                tabLabels[i].setTextColor(active ? Ui.TEXT : Ui.TEXT_2);
                 tabLabels[i].setTypeface(Typeface.defaultFromStyle(
                         active ? Typeface.BOLD : Typeface.NORMAL));
                 if (tabLines[i] != null) {
                     tabLines[i].setBackground(Ui.round(c, Ui.ACCENT_TEXT, 2));
-                    tabLines[i].setVisibility(active ? View.VISIBLE : View.INVISIBLE);
+                    tabLines[i].setVisibility(View.INVISIBLE);
                 }
             }
             tabLabels[i].setText(TAB_NAMES[i]);
@@ -734,11 +740,19 @@ public class MePage extends ShellPage {
         LinearLayout row = Ui.row(c);
         row.setId(View.generateViewId());
         row.setGravity(Gravity.CENTER_VERTICAL);
-        Ui.padding(row, 18, 16, 18, 16);
-        TextView name = Ui.bold(c, title, 16, Ui.TEXT);
+        Ui.padding(row, 16, 12, 16, 12);
+        row.setMinimumHeight(Ui.dp(c, 52));
+        TextView name = Ui.text(c, title, 17, Ui.TEXT, false);
         row.addView(name, Ui.lp(0, -2, 1f));
         TextView val = Ui.text(c, valFn.get(), 14, Ui.TEXT_2, false);
+        val.setMaxLines(2);
+        val.setMaxWidth(Ui.dp(c, 150));
         row.addView(val, Ui.lp(-2, -2));
+        if (click != null) {
+            IconView chevron = new IconView(c, IconView.CHEVRON_RIGHT, 12);
+            chevron.setColor(Ui.TEXT_3);
+            row.addView(chevron, Ui.margin(Ui.dp(c, 16), Ui.dp(c, 22), Ui.dp(c, 6), 0, 0, 0));
+        }
         row.setTag(val);
         settingRowMap.put(key, row);
 
@@ -749,14 +763,14 @@ public class MePage extends ShellPage {
             row.setOnFocusChangeListener((v, has) -> {
                 row.setBackground(has
                         ? Ui.roundStroke(c, Ui.TINT_PRIMARY, 10, Ui.ACCENT_TEXT, 1)
-                        : Ui.round(c, Ui.FILL_2, 10));
+                        : Ui.round(c, Ui.SURFACE, 16));
                 name.setTextColor(has ? Ui.ACCENT_TEXT : Ui.TEXT);
                 val.setTextColor(has ? Ui.ACCENT_TEXT : Ui.TEXT_2);
             });
-            row.setBackground(Ui.round(c, Ui.FILL_2, 10));
+            row.setBackground(Ui.round(c, Ui.SURFACE, 16));
             row.setOnClickListener(v -> click.run(row));
         } else {
-            row.setBackground(Ui.round(c, Ui.FILL_2, 14));
+            row.setBackground(Ui.round(c, Ui.SURFACE, 16));
         }
         parent.addView(row, Ui.margin(-1, -2, 0, 0, 0, Ui.dp(c, 8)));
     }

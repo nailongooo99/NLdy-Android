@@ -67,7 +67,7 @@ public class SearchPage extends ShellPage {
         col = Ui.column(c);
         col.setClipChildren(false);
         col.setClipToPadding(false);
-        Ui.padding(col, 14, 16, 14, 24);
+        Ui.padding(col, 16, 16, 16, 24);
         scroll.addView(col, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         addView(scroll, new LayoutParams(-1, -1));
@@ -76,6 +76,8 @@ public class SearchPage extends ShellPage {
     }
 
     private void buildUi(Context c) {
+        TextView heading = Ui.bold(c, "搜索", 30, Ui.TEXT);
+        col.addView(heading, Ui.margin(-1, -2, 0, 0, 0, Ui.dp(c, 16)));
         // 顶部搜索输入行
         LinearLayout bar = Ui.row(c);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -90,11 +92,11 @@ public class SearchPage extends ShellPage {
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         input.setPadding(Ui.dp(c, 18), Ui.dp(c, 10), Ui.dp(c, 18), Ui.dp(c, 10));
-        input.setBackground(Ui.round(c, Ui.SURFACE, 14));
+        input.setBackground(Ui.round(c, Ui.SURFACE, 26));
         input.setOnFocusChangeListener((v, has) -> {
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setColor(has ? Ui.SURFACE_2 : Ui.SURFACE);
-            bg.setCornerRadius(Ui.dp(c, 14));
+            bg.setCornerRadius(Ui.dp(c, 26));
             if (has) bg.setStroke(Ui.dp(c, 2), Ui.FOCUS_RING);
             input.setBackground(bg);
         });
@@ -109,7 +111,7 @@ public class SearchPage extends ShellPage {
             return false;
         });
 
-        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0, Ui.dp(c, 48), 1f);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0, Ui.dp(c, 52), 1f);
         bar.addView(input, ip);
 
         searchBtn = Ui.action(c, "搜索", IconView.SEARCH, true);
@@ -117,7 +119,7 @@ public class SearchPage extends ShellPage {
             hideIme();
             performSearch(input.getText().toString());
         });
-        bar.addView(searchBtn, Ui.margin(-2, Ui.dp(c, 48), Ui.dp(c, 12), 0, 0, 0));
+        bar.addView(searchBtn, Ui.margin(-2, Ui.dp(c, 52), Ui.dp(c, 8), 0, 0, 0));
 
         col.addView(bar, new LinearLayout.LayoutParams(-1, -2));
 

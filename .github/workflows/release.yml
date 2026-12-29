@@ -77,6 +77,7 @@ jobs:
           python3 tools/check_project.py
           java tools/ParseJava.java src
           sh tools/test_playback_gestures.sh
+          sh tools/test_glass_policy.sh
       - name: Prepare persistent signing key (tag releases)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
