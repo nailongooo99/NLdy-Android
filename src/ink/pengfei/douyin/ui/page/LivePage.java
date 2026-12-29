@@ -86,6 +86,12 @@ public class LivePage extends ShellPage implements LiveFeedView.Host {
         }
     }
 
+    @Override public void setDockInsetPx(int pixels) { feed.setDockInsetPx(pixels); }
+
+    public android.view.TextureView getDockBackdropTexture() {
+        return feed.getDockBackdropTexture();
+    }
+
     @Override
     public void preload() {
         if (!loaded && !loading) loadFirst();

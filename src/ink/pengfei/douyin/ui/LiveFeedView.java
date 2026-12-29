@@ -108,6 +108,15 @@ public class LiveFeedView extends android.widget.FrameLayout {
         for (LivePageView p : pages) p.setFullscreen(full);
     }
 
+    public void setDockInsetPx(int pixels) {
+        for (LivePageView p:pages) p.setDockInsetPx(pixels);
+    }
+
+    public android.view.TextureView getDockBackdropTexture() {
+        if (transitioning || current()==null) return null;
+        return pages[curSlot].getDockBackdropTexture();
+    }
+
     public void setFullscreen(boolean full) {
         for (LivePageView p : pages) p.setFullscreen(full);
         if (full && pages[curSlot] != null) pages[curSlot].hideInfoImmediately();

@@ -8,12 +8,33 @@ import android.widget.ScrollView;
 /** 让获得焦点的子项平滑滚入视窗（滚动与无障碍焦点）。 */
 public class FocusScrollView extends ScrollView {
     private Runnable onNearBottom;
+    private int dockInset;
 
     public FocusScrollView(Context context) {
         super(context);
         setSmoothScrollingEnabled(true);
         setVerticalScrollBarEnabled(false);
         setClipToPadding(false);
+    }
+
+    /** Padding scrolls within the viewport; clipToPadding=false lets real content show behind glass. */
+    public void setDockInsetPx(int pixels) {
+        int next=Math.max(0,pixels);
+        if(next==dockInset)return;
+        int bottom=Math.max(0,getPaddingBottom()-dockInset)+next;
+        dockInset=next;
+        setPadding(getPaddingLeft(),getPaddingTop(),getPaddingRight(),bottom);
+        setClipToPadding(false);
+    }
+
+    private int deltaAboveDock(Rect rect) {
+        int delta=super.computeScrollDeltaToGetChildRectOnScreen(rect);
+        if(dockInset==0 || getHeight()<=dockInset)return delta;
+        int safeBottom=getScrollY()+getHeight()-dockInset;
+        if(rect.bottom>safeBottom && rect.top>=getScrollY()) {
+            delta=Math.max(delta,rect.bottom-safeBottom);
+        }
+        return delta;
     }
 
     public void setOnNearBottom(Runnable listener) {
@@ -30,7 +51,7 @@ public class FocusScrollView extends ScrollView {
         if (onNearBottom == null || getChildCount() == 0 || getHeight() <= 0) return;
         View content = getChildAt(0);
         if (content.getHeight() <= 0) return;
-        int remaining = content.getBottom() - (getScrollY() + getHeight());
+        int remaining = content.getBottom() - (getScrollY() + getHeight() - dockInset);
         if (remaining <= ink.pengfei.douyin.ui.Ui.dp(getContext(), 420)) {
             onNearBottom.run();
         }
@@ -58,7 +79,7 @@ public class FocusScrollView extends ScrollView {
         if (child == null || rectangle == null) return false;
         Rect rect = new Rect(rectangle);
         offsetDescendantRectToMyCoords(child, rect);
-        int delta = super.computeScrollDeltaToGetChildRectOnScreen(rect);
+        int delta = deltaAboveDock(rect);
         if (delta == 0) return false;
         if (immediate) scrollBy(0, delta);
         else smoothScrollBy(0, delta);
@@ -69,7 +90,7 @@ public class FocusScrollView extends ScrollView {
         if (focused == null || !shouldScrollOnFocus(focused) || !isDescendant(focused)) return;
         Rect rect = new Rect(0, 0, focused.getWidth(), focused.getHeight());
         offsetDescendantRectToMyCoords(focused, rect);
-        int delta = super.computeScrollDeltaToGetChildRectOnScreen(rect);
+        int delta = deltaAboveDock(rect);
         if (delta != 0) smoothScrollBy(0, delta);
     }
 

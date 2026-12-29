@@ -61,6 +61,7 @@ public class MainActivity extends androidx.activity.ComponentActivity implements
     private int videoDockColor = android.graphics.Color.BLACK;
     private boolean videoLightTop;
     private boolean videoBarsActive;
+    private boolean dockSamplingResumed;
     private final ShellPage[] pages = new ShellPage[TAB_NAMES.length];
     private int selected = TAB_FEED;
     private boolean switchingTab;
@@ -164,7 +165,9 @@ public class MainActivity extends androidx.activity.ComponentActivity implements
         pageHost = new FrameLayout(this);
         pageHost.setBackgroundColor(Ui.BG);
         pageHost.setVisibility(View.GONE);
-        root.addView(pageHost, contentArea());
+        // Glasmio backdrop plane: extend the real page under the floating dock.
+        // Each page reserves the same safe space in its scrollable content or controls.
+        root.addView(pageHost, match());
 
         buildLoadingLayer();
         buildTopDock();
@@ -174,6 +177,9 @@ public class MainActivity extends androidx.activity.ComponentActivity implements
 
     private void buildTopDock() {
         dockHost = new FrameLayout(this);
+        dockHost.setClipChildren(false);
+        dockHost.setClipToPadding(false);
+        dockHost.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         root.addView(dockHost,new FrameLayout.LayoutParams(-1,Ui.dp(this,TOP_BAR_H),Gravity.BOTTOM));
         dockPillGroup = new GlassDockView(this,index -> selectTab(index,true));
         FrameLayout.LayoutParams dockLp = new FrameLayout.LayoutParams(-1, Ui.dp(this,GlassMaterial.NAV_HEIGHT), Gravity.CENTER);
@@ -193,13 +199,21 @@ public class MainActivity extends androidx.activity.ComponentActivity implements
             feed.setTopBarVisible(false,false);
             videoBarsActive=false;
         }
-        // Only the recommendation screen becomes edge-to-edge; other pages retain their safe dock space.
+        // Recommendation retains its previous hide-dock behavior; other pages draw under the dock.
         FrameLayout.LayoutParams fp=(FrameLayout.LayoutParams)feed.getLayoutParams();
         int margin=watching ? 0 : Ui.dp(this,TOP_BAR_H);
         if (fp.bottomMargin!=margin) { fp.bottomMargin=margin; feed.setLayoutParams(fp); }
-        dockHost.setBackgroundColor(Ui.BG);
         dockHost.setVisibility(watching ? View.GONE : View.VISIBLE);
-        if (!watching) dockHost.bringToFront();
+        if (watching) {
+            dockPillGroup.setBackdropSource(null,null);
+        } else {
+            View backdrop = selected == TAB_FEED ? loadingLayer : pages[selected];
+            GlassDockView.LiveTextureSource live = selected == TAB_LIVE && pages[selected] instanceof LivePage
+                    ? ((LivePage)pages[selected])::getDockBackdropTexture : null;
+            dockPillGroup.setBackdropSource(backdrop,live);
+            dockHost.bringToFront();
+        }
+        dockPillGroup.setBackdropActive(!watching && dockSamplingResumed);
     }
 
     private void buildLoadingLayer() {
@@ -225,7 +239,9 @@ public class MainActivity extends androidx.activity.ComponentActivity implements
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cp.gravity = Gravity.CENTER;
         loadingLayer.addView(center, cp);
-        root.addView(loadingLayer, contentArea());
+        loadingLayer.setPadding(0,0,0,Ui.dp(this,TOP_BAR_H));
+        loadingLayer.setClipToPadding(false);
+        root.addView(loadingLayer, match());
     }
 
     private FrameLayout.LayoutParams contentArea() {
@@ -331,6 +347,7 @@ public class MainActivity extends androidx.activity.ComponentActivity implements
             case TAB_ME: pages[index] = new MePage(this, host); break;
             default: return null;
         }
+        pages[index].setDockInsetPx(Ui.dp(this,TOP_BAR_H));
         pages[index].setVisibility(View.GONE);
         pageHost.addView(pages[index], match());
         return pages[index];
@@ -627,11 +644,12 @@ public class MainActivity extends androidx.activity.ComponentActivity implements
     @Override
     protected void onResume() {
         super.onResume();
+        dockSamplingResumed=true;
         if (isFinishing()) return;
         if (toLoginIfNeeded() || feed == null) return;
         refreshFeedAccount();
+        updateDockAppearance();
         if (selected == TAB_FEED) {
-            updateDockAppearance();
             feed.refreshDanmakuSettings();
             if (!feed.items().isEmpty() && loadingLayer.getVisibility() != View.VISIBLE) feed.play();
         } else if (pages[selected] != null) {
@@ -659,6 +677,8 @@ public class MainActivity extends androidx.activity.ComponentActivity implements
     @Override
     protected void onPause() {
         super.onPause();
+        dockSamplingResumed=false;
+        if (dockPillGroup!=null) dockPillGroup.setBackdropActive(false);
         if (selected == TAB_FEED && feed != null) feed.stop();
         if (selected != TAB_FEED && pages[selected] != null) pages[selected].onHide();
     }

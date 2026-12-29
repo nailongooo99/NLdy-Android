@@ -47,7 +47,25 @@ for f in java:
 for f in kotlin:
     assert 'RoundedCornerShape(' not in f.read_text(), f
 assert 'GlasmioTokens.text' in (root/'kotlin/ink/pengfei/douyin/ui/compose/GlassWidgets.kt').read_text()
-assert 'palette.restingLens' in (root/'kotlin/ink/pengfei/douyin/ui/compose/GlassDockView.kt').read_text()
+assert 'palette.restingLens' in (root/'kotlin/ink/pengfei/douyin/ui/compose/DockGlassBackdrop.kt').read_text()
 assert (root/'third_party/glasmio/LICENSE').is_file()
 assert 'test_glasmio_tokens.sh' in (root/'.github/workflows/release.yml').read_text()
 print('PASS: shared Glasmio tokens, shape adapters, progress indicators, and CI design checks.')
+
+# Live dock: the source and the optical layer are distinct; page body draws beneath.
+main = (root/'src/ink/pengfei/douyin/MainActivity.java').read_text()
+assert 'root.addView(pageHost, match())' in main
+assert 'dockHost.setBackgroundColor(Ui.BG)' not in main
+assert 'setBackdropSource(backdrop,live)' in main and 'setBackdropActive(false)' in main
+for name in ['FollowPage','MePage','SearchPage']:
+    assert 'scroll.setDockInsetPx(pixels)' in (root/f'src/ink/pengfei/douyin/ui/page/{name}.java').read_text()
+dock = (root/'kotlin/ink/pengfei/douyin/ui/compose/GlassDockView.kt').read_text()
+backdrop = (root/'kotlin/ink/pengfei/douyin/ui/compose/DockGlassBackdrop.kt').read_text()
+assert 'addView(optical,LayoutParams(-1,-1))' in dock
+assert 'background=Ui.glass' not in dock
+assert 'page.draw(c)' in backdrop and 'DockGlassOptics.render' in backdrop
+assert 'video.getBitmap' in backdrop and 'Arrays.equals(input,previous)' in backdrop
+assert 'zoom.set(' in backdrop and 'canvas.clipPath(lensPath)' in backdrop
+assert 'removeOnPreDrawListener(preDraw)' in backdrop and 'removeCallbacks(captureTask)' in backdrop
+assert 'test_dock_glass.sh' in (root/'.github/workflows/release.yml').read_text()
+print('PASS: live dock backdrop, true sampled optics, scroll-safe insets, lifecycle and tests wired.')

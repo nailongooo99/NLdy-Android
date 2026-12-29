@@ -206,6 +206,10 @@ public class FollowPage extends ShellPage {
         col.addView(videoGrid, Ui.lp(-1, -2));
     }
 
+    @Override public void setDockInsetPx(int pixels) {
+        scroll.setDockInsetPx(pixels);
+    }
+
     @Override
     public void preload() {
         DouyinApi api = App.get().api();

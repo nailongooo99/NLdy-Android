@@ -79,6 +79,7 @@ jobs:
           sh tools/test_playback_gestures.sh
           sh tools/test_glass_policy.sh
           sh tools/test_glasmio_tokens.sh
+          sh tools/test_dock_glass.sh
       - name: Prepare persistent signing key (tag releases)
         if: startsWith(github.ref, 'refs/tags/v')
         env:

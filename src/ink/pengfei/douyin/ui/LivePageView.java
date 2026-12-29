@@ -352,6 +352,20 @@ public class LivePageView extends FrameLayout {
         actions = a;
     }
 
+    /** Keep the existing live interaction controls outside the floating navigation. */
+    public void setDockInsetPx(int pixels) {
+        int margin=Math.max(0,pixels);
+        for(View v:new View[]{info,bottomShade}) {
+            LayoutParams lp=(LayoutParams)v.getLayoutParams();
+            if(lp.bottomMargin!=margin){lp.bottomMargin=margin;v.setLayoutParams(lp);}
+        }
+    }
+
+    public TextureView getDockBackdropTexture() {
+        return renderedFirstFrame && surface.isAvailable() && surface.getAlpha()>=.98f
+                && surface.isShown() ? surface : null;
+    }
+
     public void setFullscreen(boolean full) {
         fullscreenMode = true;
     }

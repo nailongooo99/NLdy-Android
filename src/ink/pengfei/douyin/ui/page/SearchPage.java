@@ -75,6 +75,10 @@ public class SearchPage extends ShellPage {
         buildUi(c);
     }
 
+    @Override public void setDockInsetPx(int pixels) {
+        scroll.setDockInsetPx(pixels);
+    }
+
     private void buildUi(Context c) {
         TextView heading = Ui.bold(c, "搜索", 34, Ui.TEXT);
         col.addView(heading, Ui.margin(-1, -2, 0, 0, 0, Ui.dp(c, 16)));

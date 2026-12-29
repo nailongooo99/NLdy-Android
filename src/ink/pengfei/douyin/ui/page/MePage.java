@@ -98,6 +98,10 @@ public class MePage extends ShellPage {
         buildPage();
     }
 
+    @Override public void setDockInsetPx(int pixels) {
+        scroll.setDockInsetPx(pixels);
+    }
+
     @Override
     public void preload() {
         onShow();

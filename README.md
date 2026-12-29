@@ -20,6 +20,10 @@ NLdy 是基于 Kotlin / Jetpack Compose 与 AndroidX Media3（保留既有 Java 
 
 原项目最低 API 23，不强制引入需要较新 SDK/NDK/Compose 的完整 Glasmio 原生光学引擎。旧设备使用源码语义参数和文档最大亮度变换的采样玻璃适配，非原生折射的逐像素复刻；未进行像素级真机对照。详细规范及页面检查见 [唯一视觉规范](docs/GLASMIO_DESIGN_CONTRACT.md)。
 
+### 悬浮底栏玻璃修复
+
+五项导航的胶囊不再绘制在不透明底条上。当前页面延伸到底栏背后，滚动时按照胶囊在窗口中的实际位置取样页面，经过局部模糊、Glasmio 常规玻璃色彩变换、边缘曲面坐标位移后绘制；选中透镜在同一背景上局部放大，图标与文字保持清晰，透镜沿原有弹簧动画移动。列表底部保留安全滚动空间，直播控制层也避开底栏。直播中仅低频取样当前可用的 TextureView；推荐视频隐藏底栏的原逻辑不变。旧设备、低内存设备及硬件画面暂不可取样的情形采用限频或透明材质回退。此为保留 API 23 的可移植光学适配，不是原生 Glasmio GPU 引擎逐像素移植。详见 [底栏专项说明](docs/DOCK_GLASS_FIX.md)。
+
 ## 手机端使用
 
 - 打开应用后选择账号或扫码登录，首次登录也可以游客体验推荐流。原有扫码认证协议不变，需要另一台设备扫描登录二维码。
@@ -54,7 +58,7 @@ NLdy 是基于 Kotlin / Jetpack Compose 与 AndroidX Media3（保留既有 Java 
 ### 先在 Actions 测试构建（推荐）
 
 1. 在 GitHub 仓库的 **Actions** 页面选择 **NLdy Release**。
-2. 点击 **Run workflow**。工作流会安装 JDK、SDK、Gradle，执行静态检查、既有播放与材质 JVM 回归测试、Kotlin 手势策略 JUnit 测试并构建 Release APK。
+2. 点击 **Run workflow**。工作流会安装 JDK、SDK、Gradle，执行静态检查、既有播放与材质 JVM 回归测试、底栏光学 JVM 回归测试、Kotlin 手势策略 JUnit 测试并构建 Release APK。
 3. 构建成功后，在该次运行页面的 Artifacts 下载 `NLdy-release-apk`；内含 APK，同时可下载用于排查混淆崩溃的 `NLdy-release-mapping`。
 4. 无发布签名时，手动测试构建使用 Android 调试签名（仍然是非 debug、已开启 R8 Full 的 Release 构建），只供测试，不应拿去正式发行。每次使用临时密钥可能导致无法覆盖安装。
 
@@ -102,6 +106,7 @@ java tools/ParseJava.java src
 sh tools/test_playback_gestures.sh
 sh tools/test_glass_policy.sh
 sh tools/test_glasmio_tokens.sh
+sh tools/test_dock_glass.sh
 sh build.sh
 ```
 
@@ -113,7 +118,7 @@ Release 启用 `android.enableR8.fullMode=true`、`minifyEnabled true`、`shrink
 
 ## 验证说明
 
-本次视觉规范收敛后已通过 59 个 Java 文件的 Java 8 语法解析、9 个 Kotlin 文件及接入点静态检查、清单与资源 XML/R8 配置校验、42 项原播放手势与定位回归以及 95 项材质计算回归，以及 44 项 Glasmio 视觉角色与采样回退检查。新增的 Kotlin 播放控件手势、倍速锁定、布局边界 JUnit 测试已经加入 testReleaseUnitTest。当前工作环境没有 Gradle 8.9、Android SDK、Kotlin 编译器及模拟器，因此尚未执行 Kotlin/Compose 类型编译、该 JUnit 测试或 R8 Release 实际构建，未生成已验证 APK。请首先手动运行 GitHub Actions，再按 [测试清单](docs/TESTING.md) 真机验证。
+本次底栏修复已通过 60 个 Java 文件的 Java 8 语法解析、10 个 Kotlin 文件及接入点静态检查、清单与资源 XML/R8 配置校验、42 项原播放手势与定位回归、95 项材质计算回归、44 项 Glasmio 视觉角色与采样回退检查以及新增的 225 项底栏模糊、折射、滚动态采样、对比度和边界回归。新增的 Kotlin 播放控件手势、倍速锁定、布局边界 JUnit 测试已经加入 testReleaseUnitTest。当前工作环境没有 Gradle 8.9、Android SDK、Kotlin 编译器及模拟器，因此尚未执行 Kotlin/Compose 类型编译、该 JUnit 测试或 R8 Release 实际构建，未生成已验证 APK。请首先手动运行 GitHub Actions，再按 [测试清单](docs/TESTING.md) 真机验证。
 
 诊断日志沿用原内部路径和标签，参见 [调试指南](docs/DEBUG.md)。
 

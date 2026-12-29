@@ -10,6 +10,9 @@ public abstract class ShellPage extends FrameLayout {
 
     public abstract void onShow();
 
+    /** The page draws behind the dock, but its bottom actions must be reachable above it. */
+    public void setDockInsetPx(int pixels) {}
+
     /** 首页加载完成后在后台预载页面数据（不播放音视频），切换标签时直接显示。 */
     public void preload() {
     }
