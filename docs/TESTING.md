@@ -37,31 +37,11 @@
 
 注意：静态检查不等于 APK 编译成功或真机运行通过。第三方接口可能独立变更，仍需要实测。
 
-## Glasmio 参考 UI 新增检查
 
-- [ ] 推荐和独立播放器：窄屏（320dp）、高字体倍率下作者、视频简介、时间与质量信息不覆盖辅助入口；点击头像、关注、评论及清屏都可操作。
-- [ ] 视频切集时重置旧采样；TextureView / SurfaceView / 纯封面回退都不会出现玻璃旧帧、明显闪烁或不可读文字。
-- [ ] 浅色、深色、跟随系统：返回推荐及其他标签后色板正确；视频控件始终白色可读。
-- [ ] 底部导航及进度条不重叠；短多窗口、折叠屏与系统三键/手势导航下不超出可视区域。
-- [ ] 评论底部面板：列表正常滚动及翻页，顶部手柄轻拉回弹、明显下拉关闭，点击关闭/遮罩/返回均正常；宽窗口侧面板显示正常。
-- [ ] 设置的较长文本/当前值与箭头、搜索键盘窗口、账号选择和登录验证在大字体以及窄屏中可读。
-- [ ] 低内存设备的长时间播放，确认无持续增加的渲染资源占用和帧率明显下降。
-- [ ] 执行 `sh tools/test_glass_policy.sh`（95 项纯 JVM 几何、颜色与采样坐标验证）。
+## COUI 2.3.0 验收
 
-## Kotlin / Compose 专项（必须在 CI 与设备验证）
-
-- [ ] GitHub Actions 中 testReleaseUnitTest 成功（新增 WatchPolicyTest：方向、相对定位、速度锁定、窄屏/宽屏几何）。
-- [ ] 推荐播放时隐藏应用导航，工具的频道选择能切换到每一页；无推荐内容时导航仍可使用。
-- [ ] 胶囊点击与拖动互斥；从不同初始位置横向拖动，按下无跳转；取消或多指不提交；上滑仅打开详情，不滑切作品。
-- [ ] 详情打开时视频视口缩小但正常播放，关闭恢复尺寸，自动下一条设置在打开期间暂时覆盖、关闭后恢复。
-- [ ] 长按向上滑松手锁定 2×，取消不锁定；选择其他倍速后解除锁定；暂停、预加载、切集与退后台无状态串扰。
-- [ ] 280/320/360/412dp、系统字体倍率 1.0/1.3/1.5、平板宽屏、折叠屏短窗口、三键及手势导航；检查 Compose 手势、不重叠文字和焦点。
-- [ ] TalkBack 可读作者、时间、点赞、工具、详情，并能触发时间的无障碍快进/后退操作。
-- [ ] 反复离开/返回 Feed、快速开关详情、切换账号，确保无 Compose 生命周期异常、播放器泄漏、旧采样残留。
-- [ ] 使用 CI 的 R8 Release APK 安装测试（本地 Gradle/SDK 缺失，当前只完成静态及原 JVM 测试）。
-
-本次视觉规范追加校验：
-
-- `sh tools/test_glasmio_tokens.sh`：PASS（44 项语义角色、字号、圆角及亮度计算检查）。
-- Android SDK、Gradle 与 Kotlin/Compose 编译仍须 CI；真机外观与 GPU 折射未验证。
-- 详见 [GLASMIO_DESIGN_CONTRACT.md](GLASMIO_DESIGN_CONTRACT.md)。
+- 静态检查：`python3 tools/check_project.py`、`java tools/ParseJava.java src`。
+- JVM 测试：`sh tools/test_playback_gestures.sh`、`sh tools/test_glass_policy.sh`、`sh tools/test_coui_tokens.sh`、`sh tools/test_dock_capture.sh`。
+- CI：`sh build.sh` 会执行 testReleaseUnitTest、assembleRelease、mapping、APK 签名与对齐检查。
+- 真机矩阵与视觉验收见 [COUI_DESIGN_CONTRACT.md](COUI_DESIGN_CONTRACT.md)。
+- 当前环境未完成 Android/Kotlin 与 R8 构建或真机测试。

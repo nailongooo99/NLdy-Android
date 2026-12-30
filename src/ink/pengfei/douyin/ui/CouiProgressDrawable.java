@@ -9,25 +9,22 @@ import android.graphics.drawable.Animatable;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 
-/**
- * Glasmio source-derived eight-spoke indicator, 45-degree ticks at 125 ms.
- * Reference: glasmio-scaffold/.../GlasmioPullToRefreshBox.kt.
- * No timer survives ProgressBar detachment; scheduling uses Drawable callbacks.
+/** Native View port of COUI ProgressIndicator.kt's COUILoadingView ring.
+ * The arc makes one turn per second; lifecycle uses Drawable callbacks.
  */
-public final class GlasmioProgressDrawable extends Drawable implements Animatable {
+public final class CouiProgressDrawable extends Drawable implements Animatable {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int color;
-    private int tick,alpha=255;
+    private int alpha=255;
     private boolean running;
     private final Runnable next=new Runnable() {
         @Override public void run() {
             if(!running || !isVisible()) return;
-            tick=(tick+1)%GlasmioTokens.PROGRESS_SPOKES;
             invalidateSelf();
-            scheduleSelf(this,SystemClock.uptimeMillis()+GlasmioTokens.PROGRESS_TICK_MS);
+            scheduleSelf(this,SystemClock.uptimeMillis()+16);
         }
     };
-    public GlasmioProgressDrawable(int color) {
+    public CouiProgressDrawable(int color) {
         this.color=color;
         paint.setStrokeCap(Paint.Cap.ROUND);
     }
@@ -35,22 +32,24 @@ public final class GlasmioProgressDrawable extends Drawable implements Animatabl
         Rect b=getBounds();
         float d=Math.min(b.width(),b.height());
         if(d<=0) return;
-        c.save();
-        c.translate(b.exactCenterX(),b.exactCenterY());
-        c.rotate(tick*360f/GlasmioTokens.PROGRESS_SPOKES);
-        paint.setStrokeWidth(Math.max(1f,d*.11f));
-        for(int i=0;i<GlasmioTokens.PROGRESS_SPOKES;i++) {
-            paint.setColor(color);
-            paint.setAlpha(Math.round(alpha*(color>>>24)/255f*(.12f+i*GlasmioTokens.PROGRESS_ALPHA_STEP)));
-            c.drawLine(0,-d*.20f,0,-d*.41f,paint);
-            c.rotate(360f/GlasmioTokens.PROGRESS_SPOKES);
-        }
-        c.restore();
+        float stroke=Math.max(1f,d*3.33f/26f);
+        float pad=stroke/2f;
+        android.graphics.RectF ring=new android.graphics.RectF(b.exactCenterX()-d/2+pad,
+            b.exactCenterY()-d/2+pad,b.exactCenterX()+d/2-pad,b.exactCenterY()+d/2-pad);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(stroke);
+        paint.setColor(color);
+        paint.setAlpha(Math.round(alpha*(color>>>24)/255f*.15f));
+        c.drawOval(ring,paint);
+        paint.setAlpha(Math.round(alpha*(color>>>24)/255f));
+        float cycle=(SystemClock.uptimeMillis()%1000)*360f/1000f;
+        float sweep=(2f-Math.abs(180f-cycle)/180f)*60f;
+        c.drawArc(ring,cycle-30f,sweep,false,paint);
     }
     @Override public void start() {
         if(running) return;
         running=true;
-        if(isVisible()) scheduleSelf(next,SystemClock.uptimeMillis()+GlasmioTokens.PROGRESS_TICK_MS);
+        if(isVisible()) scheduleSelf(next,SystemClock.uptimeMillis()+16);
     }
     @Override public void stop() { running=false;unscheduleSelf(next); }
     @Override public boolean isRunning() {return running;}
@@ -58,8 +57,7 @@ public final class GlasmioProgressDrawable extends Drawable implements Animatabl
         boolean changed=super.setVisible(visible,restart);
         unscheduleSelf(next);
         if(visible&&running) {
-            if(restart) tick=0;
-            scheduleSelf(next,SystemClock.uptimeMillis()+GlasmioTokens.PROGRESS_TICK_MS);
+            scheduleSelf(next,SystemClock.uptimeMillis()+16);
         }
         return changed;
     }

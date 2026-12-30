@@ -46,7 +46,7 @@ public class MainActivity extends androidx.activity.ComponentActivity implements
     public static final String EXTRA_SKIP_ACCOUNT_PICKER = "skip_account_picker";
     private static final int REQ_LOGIN = 100;
     private static final int REQ_SWITCH_ACCOUNT = 101;
-    private static final int TOP_BAR_H = GlassMaterial.NAV_HEIGHT + 12;
+    private static final int TOP_BAR_H = GlassMaterial.NAV_HEIGHT + 32;
     private static final String[] TAB_NAMES = {"直播", "关注", "推荐", "搜索", "我的"};
     private static final int TAB_LIVE = 0, TAB_FOLLOW = 1, TAB_FEED = 2, TAB_SEARCH = 3, TAB_ME = 4;
 
@@ -165,7 +165,7 @@ public class MainActivity extends androidx.activity.ComponentActivity implements
         pageHost = new FrameLayout(this);
         pageHost.setBackgroundColor(Ui.BG);
         pageHost.setVisibility(View.GONE);
-        // Glasmio backdrop plane: extend the real page under the floating dock.
+        // COUI backdrop plane: extend the real page under the floating dock.
         // Each page reserves the same safe space in its scrollable content or controls.
         root.addView(pageHost, match());
 
@@ -182,8 +182,8 @@ public class MainActivity extends androidx.activity.ComponentActivity implements
         dockHost.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         root.addView(dockHost,new FrameLayout.LayoutParams(-1,Ui.dp(this,TOP_BAR_H),Gravity.BOTTOM));
         dockPillGroup = new GlassDockView(this,index -> selectTab(index,true));
-        FrameLayout.LayoutParams dockLp = new FrameLayout.LayoutParams(-1, Ui.dp(this,GlassMaterial.NAV_HEIGHT), Gravity.CENTER);
-        dockLp.leftMargin = dockLp.rightMargin = Ui.dp(this,12);
+        FrameLayout.LayoutParams dockLp = new FrameLayout.LayoutParams(-1, Ui.dp(this,TOP_BAR_H), Gravity.CENTER);
+        // COUI handles its own 16dp horizontal and vertical margins.
         dockHost.addView(dockPillGroup,dockLp);
     }
     private void updateDockAppearance() { updateDockAppearance(false); }

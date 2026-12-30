@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - name: Prepare Android SDK and build tools
         shell: bash
         run: |
@@ -38,13 +38,13 @@ jobs:
           printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$SDK" "$SDK" >> "$GITHUB_ENV"
 
           packages=()
-          if [[ ! -f "$SDK/platforms/android-35/android.jar" ]]; then
-            packages+=("platforms;android-35")
+          if [[ ! -f "$SDK/platforms/android-37/android.jar" ]]; then
+            packages+=("platforms;android-37")
           fi
-          if [[ ! -x "$SDK/build-tools/35.0.0/aapt2" ||
-                ! -x "$SDK/build-tools/35.0.0/apksigner" ||
-                ! -x "$SDK/build-tools/35.0.0/zipalign" ]]; then
-            packages+=("build-tools;35.0.0")
+          if [[ ! -x "$SDK/build-tools/37.0.0/aapt2" ||
+                ! -x "$SDK/build-tools/37.0.0/apksigner" ||
+                ! -x "$SDK/build-tools/37.0.0/zipalign" ]]; then
+            packages+=("build-tools;37.0.0")
           fi
 
           if (( ${#packages[@]} > 0 )); then
@@ -61,25 +61,25 @@ jobs:
             (set +o pipefail; yes 2>/dev/null | "$SDKMANAGER" --sdk_root="$SDK" --licenses)
             "$SDKMANAGER" --sdk_root="$SDK" --install "${packages[@]}"
           else
-            echo "Using the preinstalled Android 35 SDK and Build Tools 35.0.0."
+            echo "Using the preinstalled Android 37 SDK and Build Tools 37.0.0."
           fi
 
-          test -f "$SDK/platforms/android-35/android.jar"
-          test -x "$SDK/build-tools/35.0.0/aapt2"
-          test -x "$SDK/build-tools/35.0.0/apksigner"
-          test -x "$SDK/build-tools/35.0.0/zipalign"
+          test -f "$SDK/platforms/android-37/android.jar"
+          test -x "$SDK/build-tools/37.0.0/aapt2"
+          test -x "$SDK/build-tools/37.0.0/apksigner"
+          test -x "$SDK/build-tools/37.0.0/zipalign"
           echo "Android SDK ready: $SDK"
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '9.6.1'
       - name: Verify source migration
         run: |
           python3 tools/check_project.py
           java tools/ParseJava.java src
           sh tools/test_playback_gestures.sh
           sh tools/test_glass_policy.sh
-          sh tools/test_glasmio_tokens.sh
-          sh tools/test_dock_glass.sh
+          sh tools/test_coui_tokens.sh
+          sh tools/test_dock_capture.sh
       - name: Prepare persistent signing key (tag releases)
         if: startsWith(github.ref, 'refs/tags/v')
         env:

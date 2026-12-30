@@ -1,3 +1,5 @@
+> 历史迁移说明（仅记录从 Java 到 Compose 的过程；界面规范已由 COUI 2.3.0 取代）。当前规则见 [COUI_DESIGN_CONTRACT.md](COUI_DESIGN_CONTRACT.md)。
+
 # Kotlin / Compose 播放体验迁移
 
 ## 边界
@@ -38,6 +40,6 @@ minSdk 23/targetSdk 34，compileSdk 35；Kotlin 2.0.21，Compose 1.7.6，AGP 8.7
 
 本次视觉规范追加校验：
 
-- `sh tools/test_glasmio_tokens.sh`：PASS（44 项语义角色、字号、圆角及亮度计算检查）。
+- `sh tools/原旧版 token 测试`：PASS（44 项语义角色、字号、圆角及亮度计算检查）。
 - Android SDK、Gradle 与 Kotlin/Compose 编译仍须 CI；真机外观与 GPU 折射未验证。
 - 详见 [GLASMIO_DESIGN_CONTRACT.md](GLASMIO_DESIGN_CONTRACT.md)。

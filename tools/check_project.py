@@ -27,7 +27,7 @@ print(f'PASS: {len(activities)} portrait activities; {len(java)} Java sources; N
 
 kotlin = list((root / 'kotlin').rglob('*.kt'))
 assert len(kotlin) >= 8
-assert "org.jetbrains.kotlin.android" in gradle and "org.jetbrains.kotlin.plugin.compose" in gradle
+assert "org.jetbrains.kotlin.plugin.compose" in gradle and "9.3.1" in gradle
 assert "compose true" in gradle and "testReleaseUnitTest" in (root / 'build.sh').read_text()
 assert (root / 'tests/ink/pengfei/douyin/ui/compose/WatchPolicyTest.java').is_file()
 for name, component in [('VideoPage','WatchChromeView'),('FeedView','WatchToolPanel'),('CommentDrawerView','WatchDetailHeader')]:
@@ -37,35 +37,33 @@ assert any("ComponentActivity" in f.read_text() for f in java if f.stem == 'Play
 assert not (root / 'src/ink/pengfei/douyin/ui/GlassMaterial.java').is_file()
 print(f'PASS: {len(kotlin)} Kotlin files; actual Compose integration, lifecycle owners, Kotlin/JUnit build gate.')
 
-# Single Glasmio visual contract: no default native loading drawable or alternate token sets.
-ui = (root / 'src/ink/pengfei/douyin/ui/Ui.java').read_text()
-assert 'GlasmioTokens.palette' in ui and 'new GlasmioSolidDrawable' in ui
-assert 'new GlasmioProgressDrawable' in ui and 'GlasmioTokens.text' in ui
-for f in java:
-    if f.name != 'Ui.java':
-        assert 'new ProgressBar(' not in f.read_text(), f
-for f in kotlin:
-    assert 'RoundedCornerShape(' not in f.read_text(), f
-assert 'GlasmioTokens.text' in (root/'kotlin/ink/pengfei/douyin/ui/compose/GlassWidgets.kt').read_text()
-assert 'palette.restingLens' in (root/'kotlin/ink/pengfei/douyin/ui/compose/DockGlassBackdrop.kt').read_text()
-assert (root/'third_party/glasmio/LICENSE').is_file()
-assert 'test_glasmio_tokens.sh' in (root/'.github/workflows/release.yml').read_text()
-print('PASS: shared Glasmio tokens, shape adapters, progress indicators, and CI design checks.')
-
-# Live dock: the source and the optical layer are distinct; page body draws beneath.
-main = (root/'src/ink/pengfei/douyin/MainActivity.java').read_text()
+# COUI 2.3.0 migration: upstream component, shared native adapter and bounded capture.
+ui=(root/'src/ink/pengfei/douyin/ui/Ui.java').read_text()
+assert 'CouiTokens.palette' in ui and 'new CouiSolidDrawable' in ui
+assert 'new CouiProgressDrawable' in ui and 'CouiTokens.text' in ui
+for module in ('coui-ui','coui-blur','coui-icons','coui-preference'):
+    assert f'io.github.suqi8.coui.kmp:{module}:2.3.0' in gradle
+for f in java+kotlin:
+    assert 'GlasmioTokens' not in f.read_text(), f
+    assert 'DockGlassOptics' not in f.read_text(), f
+assert 'addSquircleRect' in (root/'kotlin/ink/pengfei/douyin/ui/CouiSolidDrawable.kt').read_text()
+assert (root/'third_party/coui/LICENSE').is_file()
+assert (root/'gradle/wrapper/gradle-wrapper.jar').is_file()
+main=(root/'src/ink/pengfei/douyin/MainActivity.java').read_text()
 assert 'root.addView(pageHost, match())' in main
-assert 'dockHost.setBackgroundColor(Ui.BG)' not in main
 assert 'setBackdropSource(backdrop,live)' in main and 'setBackdropActive(false)' in main
 for name in ['FollowPage','MePage','SearchPage']:
     assert 'scroll.setDockInsetPx(pixels)' in (root/f'src/ink/pengfei/douyin/ui/page/{name}.java').read_text()
-dock = (root/'kotlin/ink/pengfei/douyin/ui/compose/GlassDockView.kt').read_text()
-backdrop = (root/'kotlin/ink/pengfei/douyin/ui/compose/DockGlassBackdrop.kt').read_text()
-assert 'addView(optical,LayoutParams(-1,-1))' in dock
-assert 'background=Ui.glass' not in dock
-assert 'page.draw(c)' in backdrop and 'DockGlassOptics.render' in backdrop
-assert 'video.getBitmap' in backdrop and 'Arrays.equals(input,previous)' in backdrop
-assert 'zoom.set(' in backdrop and 'canvas.clipPath(lensPath)' in backdrop
+dock=(root/'kotlin/ink/pengfei/douyin/ui/compose/GlassDockView.kt').read_text()
+backdrop=(root/'kotlin/ink/pengfei/douyin/ui/compose/DockGlassBackdrop.kt').read_text()
+for token in ('FloatingNavigationBar(', 'FloatingNavigationBarItem(', 'COUITheme(', 'LocalMaterialBackdrop',
+              'rememberLayerBackdrop(', 'couiViewBlur(', 'isRuntimeShaderSupported()'):
+    assert token in dock,token
+assert 'page.draw(canvas)' in backdrop and 'video.getBitmap' in backdrop
+assert 'Arrays.equals(pixels,previous)' in backdrop and 'bitmap.copy' in backdrop
 assert 'removeOnPreDrawListener(preDraw)' in backdrop and 'removeCallbacks(captureTask)' in backdrop
-assert 'test_dock_glass.sh' in (root/'.github/workflows/release.yml').read_text()
-print('PASS: live dock backdrop, true sampled optics, scroll-safe insets, lifecycle and tests wired.')
+workflow=(root/'.github/workflows/release.yml').read_text()
+assert 'test_coui_tokens.sh' in workflow and 'test_dock_capture.sh' in workflow
+assert "gradle-version: '9.6.1'" in workflow and 'android-37' in workflow
+assert 'coui-2.3.0.zip文件中的样式为准' in (root/'README.md').read_text()
+print('PASS: COUI 2.3.0 dependencies, upstream floating navigation/blur/shape, capture lifecycle and CI wiring.')

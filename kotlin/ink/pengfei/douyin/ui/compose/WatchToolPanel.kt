@@ -19,7 +19,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import ink.pengfei.douyin.ui.IconView
 import ink.pengfei.douyin.ui.Ui
-import ink.pengfei.douyin.ui.GlasmioTokens
+import ink.pengfei.douyin.ui.CouiTokens
 
 /** Real callbacks into the existing FeedView, not simulated tool entries. */
 class WatchToolPanel(context: Context, private val labels:Array<String>, private val icons:IntArray,
@@ -30,7 +30,7 @@ class WatchToolPanel(context: Context, private val labels:Array<String>, private
         val host=ComposeView(context).apply {
             id=View.generateViewId()
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            setContent { Panel() }
+            setContent { CouiVideoTheme { Panel() } }
         }
         addView(host,LayoutParams(-1,-1))
         isClickable=true
@@ -45,7 +45,7 @@ class WatchToolPanel(context: Context, private val labels:Array<String>, private
             labels.indices.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     row.forEach { i ->
-                        Row(Modifier.weight(1f).heightIn(min=54.dp).clip(GlassShape(GlasmioTokens.REGULAR_RADIUS.dp))
+                        Row(Modifier.weight(1f).heightIn(min=54.dp).clip(GlassShape(CouiTokens.REGULAR_RADIUS.dp))
                             .background(Color(Ui.VIDEO_FILL)).clickable(role=Role.Button,onClick={picker.pick(i)})
                             .padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
                             GlassIcon(icons.getOrElse(i){IconView.MORE},0xFFFFFFFF.toInt())

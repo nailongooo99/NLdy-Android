@@ -363,12 +363,12 @@ public class LoginActivity extends Activity {
                 Ui.dp(this, 30), Ui.dp(this, 30), Gravity.CENTER));
         mask.addView(circle, Ui.lp(Ui.dp(this, 60), Ui.dp(this, 60)));
 
-        scannedTitle = Ui.text(this, "已扫码", 20, ink.pengfei.douyin.ui.GlasmioTokens.LIGHT.content, true);
+        scannedTitle = Ui.text(this, "已扫码", 20, ink.pengfei.douyin.ui.CouiTokens.LIGHT.content, true);
         LinearLayout.LayoutParams okLp = Ui.lp(-2, -2);
         okLp.topMargin = Ui.dp(this, 14);
         mask.addView(scannedTitle, okLp);
 
-        scannedHint = Ui.text(this, "请在手机上点击「确认登录」", 14, ink.pengfei.douyin.ui.GlasmioTokens.LIGHT.secondary, false);
+        scannedHint = Ui.text(this, "请在手机上点击「确认登录」", 14, ink.pengfei.douyin.ui.CouiTokens.LIGHT.secondary, false);
         scannedHint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hintLp = Ui.lp(-2, -2);
         hintLp.topMargin = Ui.dp(this, 6);

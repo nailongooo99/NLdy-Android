@@ -4,7 +4,7 @@
         <item name="android:windowFullscreen">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">#FF000000</item>
-        <item name="android:colorAccent">#FFFF4245</item>
+        <item name="android:colorAccent">#FF1A8CFF</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
 </resources>

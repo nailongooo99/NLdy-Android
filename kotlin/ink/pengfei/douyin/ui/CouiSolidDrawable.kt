@@ -6,25 +6,21 @@ import android.graphics.drawable.Drawable
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Shared continuous corner/capsule adapter for the Glasmio shape family on API 23+. */
-fun glasmioContour(path: Path, rect: RectF, radius: Float) {
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.geometry.Rect as ComposeRect
+import io.github.suqi8.coui.kmp.squircle.addSquircleRect
+
+/** Draw the upstream COUI squircle contour in Android Canvas coordinates. */
+fun couiContour(path: Path, rect: RectF, radius: Float) {
     path.reset()
-    if(rect.width()<=0f || rect.height()<=0f) return
-    val r=radius.coerceIn(0f,min(rect.width(),rect.height())/2f)
-    if(r>=min(rect.width(),rect.height())/2f) {
-        path.addRoundRect(rect,r,r,Path.Direction.CW)
-        return
-    }
-    val l=rect.left; val t=rect.top; val rr=rect.right; val b=rect.bottom
-    // Portable continuous-curvature approximation; the original Glasmio uses Capsule.
-    val k=r*.68f
-    path.moveTo(l+r,t);path.lineTo(rr-r,t);path.cubicTo(rr-r+k,t,rr,t+r-k,rr,t+r)
-    path.lineTo(rr,b-r);path.cubicTo(rr,b-r+k,rr-r+k,b,rr-r,b)
-    path.lineTo(l+r,b);path.cubicTo(l+r-k,b,l,b-r+k,l,b-r)
-    path.lineTo(l,t+r);path.cubicTo(l,t+r-k,l+r-k,t,l+r,t);path.close()
+    if (rect.width() <= 0f || rect.height() <= 0f) return
+    path.asComposePath().addSquircleRect(
+        rect = ComposeRect(rect.left, rect.top, rect.right, rect.bottom),
+        cornerRadius = radius,
+    )
 }
 
-class GlasmioSolidDrawable(context:Context, private val fill:Int, radiusDp:Float,
+class CouiSolidDrawable(context:Context, private val fill:Int, radiusDp:Float,
                           private val stroke:Int, strokeDp:Float):Drawable() {
     private val radius=Ui.dp(context,radiusDp).toFloat()
     private val width=strokeDp.coerceAtLeast(0f)*context.resources.displayMetrics.density
@@ -37,7 +33,7 @@ class GlasmioSolidDrawable(context:Context, private val fill:Int, radiusDp:Float
         super.onBoundsChange(bounds)
         val inset=width/2f
         rect.set(bounds.left+inset,bounds.top+inset,bounds.right-inset,bounds.bottom-inset)
-        glasmioContour(path,rect,radius)
+        couiContour(path,rect,radius)
     }
     private fun color(value:Int) {
         paint.color=value

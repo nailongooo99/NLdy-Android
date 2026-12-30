@@ -15,7 +15,7 @@ import android.view.animation.PathInterpolator;
 
 import ink.pengfei.douyin.ui.Ui;
 
-/** Glasmio 语义强调色点赞反馈（轻量心形与光环）。 */
+/** COUI 语义强调色点赞反馈（轻量心形与光环）。 */
 public final class LikeBurstView extends View {
     private static final PathInterpolator SPRING = new PathInterpolator(0.34f, 1.56f, 0.64f, 1f);
     private static final PathInterpolator EASE_OUT = new PathInterpolator(0.16f, 1f, 0.3f, 1f);

@@ -12,13 +12,13 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** NLdy 自有 Java UI：采用 Glasmio 语义色、间距及玻璃材质角色。 */
+/** NLdy 自有 Java UI：采用 COUI 语义色、间距及玻璃材质角色。 */
 public final class Ui {
     public static final int THEME_DARK = 0, THEME_LIGHT = 1, THEME_SYSTEM = 2;
     public static final String[] THEME_LABELS = {"深色", "浅色", "跟随系统"};
-    public static final int VIDEO_TEXT = GlasmioTokens.WHITE;
-    public static final int VIDEO_MUTED = GlasmioTokens.DARK.secondary;
-    public static final int VIDEO_ACCENT = GlasmioTokens.DARK.accent;
+    public static final int VIDEO_TEXT = CouiTokens.WHITE;
+    public static final int VIDEO_MUTED = CouiTokens.DARK.secondary;
+    public static final int VIDEO_ACCENT = CouiTokens.DARK.accent;
     public static int BG, GROUPED_BG, SURFACE, SURFACE_2, SURFACE_3, ELEVATED;
     public static int FILL, FILL_2, SEPARATOR;
     public static int PRIMARY, PRIMARY_DIM, ACCENT_TEXT, TINT_PRIMARY, ON_ACCENT, ACCENT, GOLD;
@@ -45,36 +45,36 @@ public final class Ui {
     }
 
     private static void setPalette(boolean light) {
-        GlasmioTokens.Palette p=GlasmioTokens.palette(!light);
+        CouiTokens.Palette p=CouiTokens.palette(!light);
         BG=GROUPED_BG=p.groupedBackground;
         SURFACE=ELEVATED=p.elevatedBackground;
         SURFACE_2=p.gray5; SURFACE_3=p.gray4;
-        FILL=FILL_2=TINT_PRIMARY=p.segmentedBackground;
+        FILL=FILL_2=p.segmentedBackground; TINT_PRIMARY=light?0x260080FF:0x401A8CFF;
         SEPARATOR=p.separator;
         PRIMARY=TEXT=p.content;
         PRIMARY_DIM=TEXT_2=TEXT_3=TEXT_4=p.secondary;
         ACCENT=p.accent;
-        ACCENT_TEXT=light?GlasmioTokens.mix(p.accent,GlasmioTokens.BLACK,.24f):p.accent;
-        ON_ACCENT=GlasmioTokens.WHITE;
+        ACCENT_TEXT=light?0xFF0080FF:0xFF5C9DFF;
+        ON_ACCENT=CouiTokens.WHITE;
         // Expired credentials are destructive/status information, not a separate gold theme.
         GOLD=ACCENT_TEXT;
         SKELETON=p.gray5;
-        FOCUS_FILL=p.content;
-        ON_FOCUS=light?GlasmioTokens.WHITE:GlasmioTokens.BLACK;
+        FOCUS_FILL=p.accent;
+        ON_FOCUS=CouiTokens.WHITE;
         FOCUS_RING=p.accent;
     }
 
-    public static GlasmioTokens.Palette palette() { return GlasmioTokens.palette(dark()); }
-    public static final int VIDEO_FILL=GlasmioTokens.DARK.segmentedBackground;
-    public static final int VIDEO_SEPARATOR=GlasmioTokens.DARK.separator;
-    public static final int VIDEO_AVATAR=GlasmioTokens.DARK.gray4;
+    public static CouiTokens.Palette palette() { return CouiTokens.palette(dark()); }
+    public static final int VIDEO_FILL=CouiTokens.DARK.segmentedBackground;
+    public static final int VIDEO_SEPARATOR=CouiTokens.DARK.separator;
+    public static final int VIDEO_AVATAR=CouiTokens.DARK.gray4;
     public static int destructive() { return palette().destructive; }
 
     // ---- 尺寸
     public static final int CARD_W = 136;
     public static final int CARD_H = 180;
     /** 顶部常驻悬浮胶囊导航栏高度。 */
-    public static final int BAR_H = 74;
+    public static final int BAR_H = 88;
 
     private Ui() {}
 
@@ -141,7 +141,7 @@ public final class Ui {
 
     // ------------------------------------------------------------ 形状
 
-    public static boolean dark() { return BG == GlasmioTokens.BLACK; }
+    public static boolean dark() { return BG == CouiTokens.BLACK; }
 
     public static GlassMaterial glass(Context c, float radius, boolean video, boolean prominent) {
         return new GlassMaterial(c, radius, video || dark(), prominent, video);
@@ -152,16 +152,16 @@ public final class Ui {
     }
 
     public static android.graphics.drawable.Drawable round(Context c, int color, float radiusDp) {
-        return new GlasmioSolidDrawable(c, color, GlasmioTokens.corner(radiusDp), 0, 0f);
+        return new CouiSolidDrawable(c, color, CouiTokens.corner(radiusDp), 0, 0f);
     }
 
     public static android.graphics.drawable.Drawable roundStroke(Context c, int color, float radiusDp,
                                                int strokeColor, float strokeDp) {
-        return new GlasmioSolidDrawable(c, color, GlasmioTokens.corner(radiusDp), strokeColor, strokeDp);
+        return new CouiSolidDrawable(c, color, CouiTokens.corner(radiusDp), strokeColor, strokeDp);
     }
 
     public static android.graphics.drawable.Drawable focusRing(Context c, boolean hot) {
-        return roundStroke(c, hot ? SURFACE_2 : Color.TRANSPARENT, GlasmioTokens.COMPACT_RADIUS,
+        return roundStroke(c, hot ? SURFACE_2 : Color.TRANSPARENT, CouiTokens.COMPACT_RADIUS,
                 hot ? FOCUS_RING : Color.TRANSPARENT, 1f);
     }
 
@@ -202,13 +202,13 @@ public final class Ui {
     }
 
     public static void applyTextPreset(TextView t, float sizeSp, boolean emphasized) {
-        GlasmioTokens.TextPreset preset=GlasmioTokens.text(sizeSp,emphasized);
+        CouiTokens.TextPreset preset=CouiTokens.text(sizeSp,emphasized);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP,preset.size);
         t.setIncludeFontPadding(false);
         if (android.os.Build.VERSION.SDK_INT>=28)
             t.setTypeface(Typeface.create(Typeface.DEFAULT,preset.weight,preset.italic));
         else t.setTypeface(Typeface.create(preset.weight>=700?"sans-serif":
-                preset.weight>=590?"sans-serif-medium":"sans-serif",
+                preset.weight>=500?"sans-serif-medium":"sans-serif",
                 (preset.weight>=700?Typeface.BOLD:Typeface.NORMAL) | (preset.italic?Typeface.ITALIC:0)));
         t.setLetterSpacing(preset.tracking/preset.size);
         android.graphics.Paint.FontMetrics fm=t.getPaint().getFontMetrics();
@@ -278,7 +278,7 @@ public final class Ui {
             if (drawable instanceof IconDrawable) ((IconDrawable) drawable).setColor(color);
     }
 
-    /** Glasmio regular/prominent glass controls; focus remains independently legible. */
+    /** COUI regular/prominent glass controls; focus remains independently legible. */
     public static void buttonState(TextView view, boolean focused, boolean selected) {
         Context c = view.getContext();
         if (focused || view.getScaleX() != 1f) focus(view);
@@ -366,7 +366,7 @@ public final class Ui {
                 .setInterpolator(ease()).start();
     }
 
-    /** 标准缓出曲线（Glasmio 风格的快速响应与缓出），所有位移/淡入动画共用。 */
+    /** 标准缓出曲线（COUI 风格的快速响应与缓出），所有位移/淡入动画共用。 */
     public static android.animation.TimeInterpolator ease() {
         return new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f);
     }
@@ -524,7 +524,7 @@ public final class Ui {
 
     public static android.widget.ProgressBar progress(Context c, int color) {
         android.widget.ProgressBar bar=new android.widget.ProgressBar(c);
-        bar.setIndeterminateDrawable(new GlasmioProgressDrawable(color));
+        bar.setIndeterminateDrawable(new CouiProgressDrawable(color));
         bar.setIndeterminate(true);
         bar.setContentDescription("加载中");
         return bar;
@@ -683,7 +683,7 @@ public final class Ui {
                         icon.setColor(0xFFFFFFFF);
                         label.setTextColor(VIDEO_ACCENT);
                     } else {
-                        iconBadge.setBackground(roundStroke(c, alpha(VIDEO_ACCENT,38), GlasmioTokens.REGULAR_RADIUS, alpha(VIDEO_ACCENT,90), 1));
+                        iconBadge.setBackground(roundStroke(c, alpha(VIDEO_ACCENT,38), CouiTokens.REGULAR_RADIUS, alpha(VIDEO_ACCENT,90), 1));
                         icon.setColor(VIDEO_ACCENT);
                         label.setTextColor(VIDEO_ACCENT);
                     }
@@ -698,7 +698,7 @@ public final class Ui {
                     label.setTextColor(accent);
                     label.setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
                 } else if (active && !likeStyle) {
-                    iconBadge.setBackground(roundStroke(c, VIDEO_FILL, GlasmioTokens.REGULAR_RADIUS, VIDEO_SEPARATOR, 1));
+                    iconBadge.setBackground(roundStroke(c, VIDEO_FILL, CouiTokens.REGULAR_RADIUS, VIDEO_SEPARATOR, 1));
                     icon.setColor(accent);
                     label.setTextColor(accent);
                     label.setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));

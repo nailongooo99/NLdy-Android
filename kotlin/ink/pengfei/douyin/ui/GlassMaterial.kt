@@ -8,22 +8,22 @@ import kotlin.math.roundToInt
 
 /**
  * Kotlin material layer used by the entire app, including legacy Java pages.
- * Glasmio semantic geometry and layered light guide the rendering; this is
+ * COUI semantic geometry and layered light guide the rendering; this is
  * NLdy's bounded, sampled Android renderer, not a copy of the Compose optical engine.
  */
 class GlassMaterial(context: Context, radiusDp: Float, private val dark: Boolean,
                     private val prominent: Boolean, private val video: Boolean) : Drawable() {
     companion object {
-        const val COMPACT_RADIUS=GlasmioTokens.COMPACT_RADIUS
-        const val REGULAR_RADIUS=GlasmioTokens.REGULAR_RADIUS
-        const val SHEET_RADIUS=GlasmioTokens.SHEET_RADIUS
-        const val CONTROL_HEIGHT=GlasmioTokens.CONTROL_HEIGHT
-        const val NAV_HEIGHT=GlasmioTokens.NAV_HEIGHT
-        const val PAGE_INSET=GlasmioTokens.PAGE_INSET
+        const val COMPACT_RADIUS=CouiTokens.COMPACT_RADIUS
+        const val REGULAR_RADIUS=CouiTokens.REGULAR_RADIUS
+        const val SHEET_RADIUS=CouiTokens.SHEET_RADIUS
+        const val CONTROL_HEIGHT=CouiTokens.CONTROL_HEIGHT
+        const val NAV_HEIGHT=CouiTokens.NAV_HEIGHT
+        const val PAGE_INSET=CouiTokens.PAGE_INSET
     }
-    private val radius=Ui.dp(context,GlasmioTokens.corner(radiusDp)).toFloat()
-    private val palette=GlasmioTokens.palette(dark)
-    private val isLarge=radiusDp>=GlasmioTokens.SHEET_RADIUS && radiusDp<99f
+    private val radius=Ui.dp(context,CouiTokens.corner(radiusDp)).toFloat()
+    private val palette=CouiTokens.palette(dark)
+    private val isLarge=radiusDp>=CouiTokens.SHEET_RADIUS && radiusDp<99f
     private val edge=maxOf(1f,context.resources.displayMetrics.density*.65f)
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
     private val path=Path()
@@ -37,7 +37,7 @@ class GlassMaterial(context: Context, radiusDp: Float, private val dark: Boolean
     private var filter:ColorFilter?=null
     private var softSample:Bitmap?=null
 
-    private fun baseColor()=GlasmioTokens.opaque(palette.container)
+    private fun baseColor()=CouiTokens.opaque(palette.container)
     fun setBackdrop(top:Int,bottom:Int) {
         if(top==topTint && bottom==bottomTint) return
         topTint=top; bottomTint=bottom
@@ -62,7 +62,7 @@ class GlassMaterial(context: Context, radiusDp: Float, private val dark: Boolean
                 val color=frame.getPixel((sx+dx).coerceIn(0,frame.width-1),(sy+dy).coerceIn(0,frame.height-1))
                 cr+=Color.red(color);cg+=Color.green(color);cb+=Color.blue(color)
             }
-            pixels[y*8+x]=GlasmioTokens.attenuate(Color.rgb(cr/9,cg/9,cb/9),dark,isLarge)
+            pixels[y*8+x]=CouiTokens.attenuate(Color.rgb(cr/9,cg/9,cb/9),dark,isLarge)
         }
         softSample=Bitmap.createBitmap(pixels,8,8,Bitmap.Config.ARGB_8888)
         invalidateSelf()
@@ -75,27 +75,26 @@ class GlassMaterial(context: Context, radiusDp: Float, private val dark: Boolean
         rect.set(bounds.left+edge,bounds.top+edge,bounds.right-edge,bounds.bottom-edge)
         path.reset()
         if(rect.width()<=0f || rect.height()<=0f) { face=null;rim=null;glint=null;return }
-        glasmioContour(path,rect,radius)
+        couiContour(path,rect,radius)
         val l=rect.left; val t=rect.top; val rr=rect.right; val bb=rect.bottom
         val base=baseColor()
-        // Source regular-container alpha is the blend weight, not a second custom theme.
-        val diffusion=Color.alpha(palette.container)/255f
-        var top=mix(GlasmioTokens.attenuate(topTint,dark,isLarge),base,diffusion)
-        var bottom=mix(GlasmioTokens.attenuate(bottomTint,dark,isLarge),base,diffusion)
-        if(prominent) {
-            // Semantic prominent tint, darkened only for white text contrast.
-            val accent=GlasmioTokens.mix(palette.accent,Color.BLACK,.24f)
-            val tint=Color.alpha(palette.prominentContainer)/255f
-            top=mix(top,accent,tint); bottom=mix(bottom,accent,tint)
+        // COUI's secondary/default and primary button roles. On native View surfaces
+        // without a backdrop provider, use the documented solid fallback.
+        val secondary = if (dark) 0xFF353535.toInt() else 0xFFEBEBEB.toInt()
+        var top = if (video) mix(CouiTokens.attenuate(topTint, true, isLarge), base, .46f)
+            else if (isLarge) palette.elevatedBackground else secondary
+        var bottom = if (video) mix(CouiTokens.attenuate(bottomTint, true, isLarge), base, .46f) else top
+        if (prominent) {
+            top = palette.accent
+            bottom = palette.accent
         }
-        face=LinearGradient(l,t,rr,bb,intArrayOf(mix(top,Color.WHITE,if(dark) .07f else .17f),
-            top,bottom,mix(bottom,Color.BLACK,if(dark) .12f else .04f)),
-            floatArrayOf(0f,.22f,.73f,1f),Shader.TileMode.CLAMP)
-        rim=LinearGradient(l,t,rr,bb,intArrayOf(palette.subtleStroke, palette.separator,
-            palette.separator,palette.subtleStroke),floatArrayOf(0f,.38f,.70f,1f),Shader.TileMode.CLAMP)
-        glint=LinearGradient(l,t,l,bb,intArrayOf(GlasmioTokens.withAlpha(Color.WHITE,if(dark) 18 else 42),
-            Color.TRANSPARENT,Color.TRANSPARENT,GlasmioTokens.withAlpha(Color.WHITE,if(dark) 8 else 22)),
-            floatArrayOf(0f,.17f,.83f,1f),Shader.TileMode.CLAMP)
+        face = LinearGradient(l,t,rr,bb,intArrayOf(top,bottom),null,Shader.TileMode.CLAMP)
+        rim = LinearGradient(l,t,rr,bb,intArrayOf(
+            CouiTokens.withAlpha(Color.WHITE,if(dark) 54 else 120),
+            palette.subtleStroke),null,Shader.TileMode.CLAMP)
+        glint = if(video) LinearGradient(l,t,l,bb,
+            intArrayOf(CouiTokens.withAlpha(Color.WHITE,32),Color.TRANSPARENT),null,Shader.TileMode.CLAMP)
+            else null
     }
     override fun draw(canvas:Canvas) {
         val f=face?:return
@@ -106,11 +105,11 @@ class GlassMaterial(context: Context, radiusDp: Float, private val dark: Boolean
             paint.shader=null;paint.isFilterBitmap=true;paint.alpha=drawAlpha
             canvas.drawBitmap(sample,null,rect,paint);canvas.restoreToCount(save)
         }
-        paint.shader=f;paint.alpha=if(sample!=null) (drawAlpha*Color.alpha(palette.container)/255f).roundToInt() else drawAlpha
+        paint.shader=f;paint.alpha=if(sample!=null) (drawAlpha*.66f).roundToInt() else drawAlpha
         canvas.drawPath(path,paint)
-        paint.shader=glint;paint.alpha=drawAlpha;canvas.drawPath(path,paint)
+        if(glint!=null) { paint.shader=glint;paint.alpha=drawAlpha;canvas.drawPath(path,paint) }
         if(state.any { it==android.R.attr.state_pressed }) {
-            paint.shader=null;paint.color=palette.restingLens
+            paint.shader=null;paint.color=palette.press
             paint.alpha=(Color.alpha(paint.color)*drawAlpha/255f).roundToInt()
             canvas.drawPath(path,paint)
         }

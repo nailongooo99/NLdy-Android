@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import ink.pengfei.douyin.ui.GlassMaterial
 import ink.pengfei.douyin.ui.IconView
 import ink.pengfei.douyin.ui.Ui
-import ink.pengfei.douyin.ui.GlasmioTokens
+import ink.pengfei.douyin.ui.CouiTokens
 import kotlin.math.max
 
 /**
@@ -76,12 +76,12 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
         val barComposition = ComposeView(context).apply {
             id = View.generateViewId()
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            setContent { BarContent() }
+            setContent { CouiVideoTheme { BarContent() } }
         }
         val toolComposition = ComposeView(context).apply {
             id = View.generateViewId()
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            setContent { ToolContent() }
+            setContent { CouiVideoTheme { ToolContent() } }
         }
         bar.addView(barComposition, LayoutParams(-1,-1))
         tools.addView(toolComposition, LayoutParams(-1,-1))

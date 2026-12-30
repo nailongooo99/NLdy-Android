@@ -6,8 +6,8 @@ import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import ink.pengfei.douyin.ui.GlasmioSolidDrawableKt;
-import ink.pengfei.douyin.ui.GlasmioTokens;
+import ink.pengfei.douyin.ui.CouiSolidDrawableKt;
+import ink.pengfei.douyin.ui.CouiTokens;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
@@ -16,7 +16,7 @@ import ink.pengfei.douyin.ui.Ui;
 
 /**
  * 圆角/圆形裁切容器：子视图（封面图、头像、渐变、角标）全部裁成圆角或正圆。
- * 头像用系统圆形 Outline；普通封面共用 Glasmio 连续曲线裁切与同形聚焦环。
+ * 头像用系统圆形 Outline；普通封面共用 COUI 连续曲线裁切与同形聚焦环。
  */
 public class RoundFrame extends FrameLayout {
     private final float fixedRadius;
@@ -32,7 +32,7 @@ public class RoundFrame extends FrameLayout {
     public RoundFrame(Context c, float radiusDp) {
         super(c);
         this.circle = radiusDp < 0;
-        this.fixedRadius = circle ? 0f : Ui.dp(c, GlasmioTokens.corner(radiusDp));
+        this.fixedRadius = circle ? 0f : Ui.dp(c, CouiTokens.corner(radiusDp));
         setClipToOutline(circle);
         setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) {
@@ -61,7 +61,7 @@ public class RoundFrame extends FrameLayout {
     @Override protected void onSizeChanged(int w,int h,int oldw,int oldh) {
         super.onSizeChanged(w,h,oldw,oldh);
         shapeBounds.set(0,0,w,h);
-        GlasmioSolidDrawableKt.glasmioContour(clip,shapeBounds,radiusFor(w,h));
+        CouiSolidDrawableKt.couiContour(clip,shapeBounds,radiusFor(w,h));
     }
 
     @Override protected void dispatchDraw(Canvas canvas) {
@@ -82,9 +82,9 @@ public class RoundFrame extends FrameLayout {
         float w = getWidth(), h = getHeight(), s = ringWidth;
         float r = radiusFor(getWidth(), getHeight());
         shapeBounds.set(0,0,w,h);
-        GlasmioSolidDrawableKt.glasmioContour(ring,shapeBounds,r);
+        CouiSolidDrawableKt.couiContour(ring,shapeBounds,r);
         shapeBounds.set(s,s,w-s,h-s);
-        GlasmioSolidDrawableKt.glasmioContour(innerRing,shapeBounds,Math.max(0,r-s));
+        CouiSolidDrawableKt.couiContour(innerRing,shapeBounds,Math.max(0,r-s));
         ring.addPath(innerRing);
         ring.setFillType(Path.FillType.EVEN_ODD);
         canvas.drawPath(ring, ringPaint);

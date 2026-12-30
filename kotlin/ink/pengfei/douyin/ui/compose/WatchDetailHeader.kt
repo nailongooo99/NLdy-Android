@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import ink.pengfei.douyin.model.Aweme
 import ink.pengfei.douyin.ui.IconView
 import ink.pengfei.douyin.ui.Ui
-import ink.pengfei.douyin.ui.GlasmioTokens
+import ink.pengfei.douyin.ui.CouiTokens
 
 /** Metadata + real interaction callbacks; native comment list remains paginated. */
 class WatchDetailHeader(context: Context, private val action: Action) : FrameLayout(context) {
@@ -31,7 +31,7 @@ class WatchDetailHeader(context: Context, private val action: Action) : FrameLay
         val content=ComposeView(context).apply {
             id=View.generateViewId()
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            setContent { DetailContent() }
+            setContent { CouiVideoTheme { DetailContent() } }
         }
         addView(content,LayoutParams(-1,-2))
     }
@@ -52,7 +52,7 @@ class WatchDetailHeader(context: Context, private val action: Action) : FrameLay
                     GlassText(state.name.ifBlank { "作品作者" },17,bold=true)
                     if(state.metadata.isNotBlank()) GlassText(state.metadata,12,Color(Ui.VIDEO_MUTED),lines=2)
                 }
-                Box(Modifier.heightIn(min=48.dp).clip(GlassShape(GlasmioTokens.REGULAR_RADIUS.dp)).background(Color(Ui.VIDEO_FILL))
+                Box(Modifier.heightIn(min=48.dp).clip(GlassShape(CouiTokens.REGULAR_RADIUS.dp)).background(Color(Ui.VIDEO_FILL))
                     .clickable(role=Role.Button,onClick={action.run(1)}).padding(horizontal=12.dp),contentAlignment=Alignment.Center) {
                     GlassText(if(state.followed) "已关注" else "关注",13,bold=true)
                 }
@@ -62,7 +62,7 @@ class WatchDetailHeader(context: Context, private val action: Action) : FrameLay
                 GlassText(state.desc,15,lines=12,modifier=Modifier.fillMaxWidth().padding(horizontal=4.dp))
             }
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth().clip(GlassShape(GlasmioTokens.REGULAR_RADIUS.dp)).background(Color(Ui.VIDEO_FILL)).padding(4.dp),
+            Row(Modifier.fillMaxWidth().clip(GlassShape(CouiTokens.REGULAR_RADIUS.dp)).background(Color(Ui.VIDEO_FILL)).padding(4.dp),
                 verticalAlignment=Alignment.CenterVertically) {
                 DetailAction(Modifier.weight(1f),IconView.HEART,Ui.count(state.likes),state.liked,2)
                 DetailAction(Modifier.weight(1f),IconView.STAR,Ui.count(state.collections),state.collected,3)
@@ -76,7 +76,7 @@ class WatchDetailHeader(context: Context, private val action: Action) : FrameLay
         }
     }
     @Composable private fun DetailAction(modifier: Modifier,type:Int,label:String,active:Boolean,index:Int) {
-        Column(modifier.heightIn(min=58.dp).clip(GlassShape(GlasmioTokens.COMPACT_RADIUS.dp))
+        Column(modifier.heightIn(min=58.dp).clip(GlassShape(CouiTokens.COMPACT_RADIUS.dp))
             .clickable(role=Role.Button,onClick={action.run(index)}),
             horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
             GlassIcon(type,if(active) Ui.VIDEO_ACCENT else 0xFFFFFFFF.toInt(),filled=active)
