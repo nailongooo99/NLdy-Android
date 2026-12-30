@@ -41,9 +41,17 @@ class ProgressiveTopView(context: Context, private val label: String, source: Vi
                 val colors = remember(dark) { if (dark) darkColorScheme() else lightColorScheme() }
                 COUITheme(colors = colors) {
                     ProgressiveTopMaterial(frame) {
-                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                            listOf(Color(Ui.BG).copy(alpha=.95f),Color(Ui.BG).copy(alpha=.76f),
-                                Color(Ui.BG).copy(alpha=0f)))) {
+                        Box(
+                            modifier = Modifier.fillMaxSize().background(
+                                brush = Brush.verticalGradient(
+                                    listOf(
+                                        Color(Ui.BG).copy(alpha=.95f),
+                                        Color(Ui.BG).copy(alpha=.76f),
+                                        Color(Ui.BG).copy(alpha=0f)
+                                    )
+                                )
+                            )
+                        ) {
                             Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal=16.dp),
                                 contentAlignment=Alignment.CenterStart) {
                                 Text(label,style=androidx.compose.ui.text.TextStyle(
