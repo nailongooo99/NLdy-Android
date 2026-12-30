@@ -28,3 +28,12 @@
 保留原 `clean testReleaseUnitTest assembleRelease` 命令、签名/对齐检查、R8 Full、COUI 2.3.0 及所有原源码。静态检查增加对应配置与真实测试门禁断言。当前环境仍不具备 Android SDK 和可下载 Gradle 依赖的网络条件，未运行实际的 AGP 任务或生成 APK。下一次 Actions 应验证 Release 测试任务、编译与 R8。
 
 本轮复跑：60 个 Java 源文件语法检查、项目静态检查和原 235 项 JVM 断言全部通过。这里只验证源码及测试门禁配置，实际 Gradle Release 单元测试仍待 CI。
+
+
+## GitHub Actions #10 构建修复
+
+日志确认 SDK、Gradle、Release 测试任务选择问题已排除，构建进入 Kotlin 编译与 Manifest 合并。失败原因是官方 `coui-blur-android:2.3.0` AAR 的 minSdk=33，无法安装在原 NLdy minSdk=23 的 APK 中。用户提供的 COUI 2.3.0 源码 `coui-blur/build.gradle.kts` 也明确声明 minSdk=33，其他 COUI 基础模块依然以 23 为最低版本。
+
+使用 Android 官方 Product Flavors 方案，保留同一包名、签名、版本、业务和 UI 组件，分离材质提供器：full (33+) 依赖官方 blur AAR；compat (23+) 不打包该 AAR、不创建 DockGlassBackdrop，保留原库 fallback。未使用 tools:overrideLibrary。两个 APK 均运行独立 Release JVM 单测、R8 Full、压缩、APK minSdk/包名/签名/对齐和 mapping 验证；GitHub Actions 正式发布两个 APK。
+
+Kotlin getOpacity 弃用警告不构成本次失败，暂保留现有 Drawable 实现。当前环境仍不能下载 Gradle 依赖/Android SDK，无法完成真正的双变体编译或真机验收。

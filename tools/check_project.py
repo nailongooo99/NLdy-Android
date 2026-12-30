@@ -24,16 +24,16 @@ assert "minifyEnabled true" in gradle and "shrinkResources true" in gradle
 properties = (root / 'gradle.properties').read_text()
 assert "android.enableR8.fullMode=true" in properties
 assert re.findall(r'^android\.onlyEnableUnitTestForTheTestedBuildType\s*=\s*(\w+)\s*$', properties, re.M) == ["false"], (
-    "AGP 9 requires this property to preserve the real testReleaseUnitTest task")
-assert re.search(r'(?m)^sh "\$GRADLE" --no-daemon clean testReleaseUnitTest assembleRelease$', (root / 'build.sh').read_text()), (
+    "AGP 9 requires this property to preserve the real Release unit test tasks")
+assert re.search(r'(?m)^sh "\$GRADLE" --no-daemon clean testFullReleaseUnitTest testCompatReleaseUnitTest assembleFullRelease assembleCompatRelease$', (root / 'build.sh').read_text()), (
     "Release JVM tests must run before creating the optimized APK; do not skip or fake this gate")
 assert (root / '.github/workflows/release.yml').is_file()
 print(f'PASS: {len(activities)} portrait activities; {len(java)} Java sources; NLdy branding, removed TV remote and update references, R8 release config.')
 
-kotlin = list((root / 'kotlin').rglob('*.kt'))
+kotlin = list((root / 'kotlin').rglob('*.kt')) + list((root / 'flavors').rglob('*.kt'))
 assert len(kotlin) >= 8
 assert "org.jetbrains.kotlin.plugin.compose" in gradle and "9.3.1" in gradle
-assert "compose true" in gradle and "testReleaseUnitTest" in (root / 'build.sh').read_text()
+assert "compose true" in gradle and "testFullReleaseUnitTest" in (root / 'build.sh').read_text() and "testCompatReleaseUnitTest" in (root / 'build.sh').read_text()
 assert (root / 'tests/ink/pengfei/douyin/ui/compose/WatchPolicyTest.java').is_file()
 for name, component in [('VideoPage','WatchChromeView'),('FeedView','WatchToolPanel'),('CommentDrawerView','WatchDetailHeader')]:
     assert any(component in f.read_text() for f in java if f.stem == name), name
@@ -61,9 +61,25 @@ for name in ['FollowPage','MePage','SearchPage']:
     assert 'scroll.setDockInsetPx(pixels)' in (root/f'src/ink/pengfei/douyin/ui/page/{name}.java').read_text()
 dock=(root/'kotlin/ink/pengfei/douyin/ui/compose/GlassDockView.kt').read_text()
 backdrop=(root/'kotlin/ink/pengfei/douyin/ui/compose/DockGlassBackdrop.kt').read_text()
-for token in ('FloatingNavigationBar(', 'FloatingNavigationBarItem(', 'COUITheme(', 'LocalMaterialBackdrop',
-              'rememberLayerBackdrop(', 'couiViewBlur(', 'isRuntimeShaderSupported()'):
-    assert token in dock,token
+for token in ('FloatingNavigationBar(', 'FloatingNavigationBarItem(', 'COUITheme(', 'DockMaterialHost(frame)', 'COUI_BLUR_INCLUDED'):
+    assert token in dock, token
+# The upstream blur AAR is API 33; never load or package it in the API 23 variant.
+blur_deps = re.findall(r"(?m)^\s*(\w+)\s+['\"]io\.github\.suqi8\.coui\.kmp:coui-blur:2\.3\.0['\"]", gradle)
+assert blur_deps == ['fullImplementation'], blur_deps
+for role, minimum in [('full',33),('compat',23)]:
+    assert re.search(rf'{role}\s*\{{\s*dimension "material"\s*minSdk {minimum}\s*\}}', gradle)
+    assert f"['flavors/{role}/kotlin']" in gradle
+assert 'overrideLibrary' not in (root/'AndroidManifest.xml').read_text()
+bridge='kotlin/ink/pengfei/douyin/ui/compose/DockMaterialHost.kt'
+full=(root/'flavors/full'/bridge).read_text()
+compat=(root/'flavors/compat'/bridge).read_text()
+for token in ('COUI_BLUR_INCLUDED = true','rememberLayerBackdrop(', 'couiViewBlur(', 'isRuntimeShaderSupported()', 'LocalMaterialBackdrop provides provider'):
+    assert token in full, token
+assert 'COUI_BLUR_INCLUDED = false' in compat and 'LocalMaterialBackdrop provides null' in compat
+assert 'if (COUI_BLUR_INCLUDED) DockGlassBackdrop' in dock and 'capture?.setSource(page,live)' in dock
+for f in list((root/'kotlin').rglob('*.kt')) + list((root/'flavors/compat').rglob('*.kt')):
+    assert 'import io.github.suqi8.coui.kmp.blur.' not in f.read_text(), f
+
 assert 'page.draw(canvas)' in backdrop and 'video.getBitmap' in backdrop
 assert 'Arrays.equals(pixels,previous)' in backdrop and 'bitmap.copy' in backdrop
 assert 'removeOnPreDrawListener(preDraw)' in backdrop and 'removeCallbacks(captureTask)' in backdrop
@@ -75,6 +91,12 @@ assert 'platforms;android-37"' not in workflow and 'platforms/android-37/android
 assert '--channel=3 --install' in workflow and '--channel=3 --licenses' in workflow
 assert 'version = release(37)' in gradle and 'minorApiLevel = 0' in gradle
 assert 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.10' in gradle
-assert 'platforms/android-37.0/android.jar' in (root/'build.sh').read_text()
+build=(root/'build.sh').read_text()
+assert 'platforms/android-37.0/android.jar' in build
+assert 'package_variant full 33' in build and 'package_variant compat 23' in build
+assert 'dump badging' in build and 'sdkVersion:' in build
+assert 'build/outputs/mapping/fullRelease/mapping.txt' in workflow and 'build/outputs/mapping/compatRelease/mapping.txt' in workflow
+assert 'gh release upload "$GITHUB_REF_NAME" "$APK" "$COMPAT"' in workflow
+assert 'gh release create "$GITHUB_REF_NAME" "$APK" "$COMPAT"' in workflow
 assert 'coui-2.3.0.zip文件中的样式为准' in (root/'README.md').read_text()
 print('PASS: COUI 2.3.0 dependencies, upstream floating navigation/blur/shape, capture lifecycle and CI wiring.')

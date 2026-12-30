@@ -42,6 +42,6 @@
 
 - 静态检查：`python3 tools/check_project.py`、`java tools/ParseJava.java src`。
 - JVM 测试：`sh tools/test_playback_gestures.sh`、`sh tools/test_glass_policy.sh`、`sh tools/test_coui_tokens.sh`、`sh tools/test_dock_capture.sh`。
-- CI：`sh build.sh` 会执行 testReleaseUnitTest、assembleRelease、mapping、APK 签名与对齐检查。
+- CI：`sh build.sh` 会执行 testFullReleaseUnitTest、testCompatReleaseUnitTest、assembleFullRelease、assembleCompatRelease，并分别检查 APK 的 minSdk、mapping、签名与对齐。
 - 真机矩阵与视觉验收见 [COUI_DESIGN_CONTRACT.md](COUI_DESIGN_CONTRACT.md)。
 - 当前环境未完成 Android/Kotlin 与 R8 构建或真机测试。

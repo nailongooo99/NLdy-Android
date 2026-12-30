@@ -100,7 +100,7 @@ jobs:
           {
             echo "NLDY_KEYSTORE=$RUNNER_TEMP/nldy-release.jks"
           } >> "$GITHUB_ENV"
-      - name: Build optimized Release APK
+      - name: Build both optimized Release APKs
         env:
           NLDY_STORE_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.NLDY_STORE_PASSWORD || '' }}
           NLDY_KEY_ALIAS: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.NLDY_KEY_ALIAS || '' }}
@@ -108,7 +108,10 @@ jobs:
         run: sh build.sh
       - name: Verify version tag
         if: startsWith(github.ref, 'refs/tags/v')
-        run: test -f "build/distributions/NLdy-${GITHUB_REF_NAME#v}.apk"
+        run: |
+          set -euo pipefail
+          test -f "build/distributions/NLdy-${GITHUB_REF_NAME#v}.apk"
+          test -f "build/distributions/NLdy-${GITHUB_REF_NAME#v}-compat.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: NLdy-release-apk
@@ -117,7 +120,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: NLdy-release-mapping
-          path: build/outputs/mapping/release/mapping.txt
+          path: |
+            build/outputs/mapping/fullRelease/mapping.txt
+            build/outputs/mapping/compatRelease/mapping.txt
           if-no-files-found: error
       - name: Clean signing material
         if: always()
@@ -141,9 +146,11 @@ jobs:
         run: |
           set -euo pipefail
           APK="dist/NLdy-${GITHUB_REF_NAME#v}.apk"
+          COMPAT="dist/NLdy-${GITHUB_REF_NAME#v}-compat.apk"
           test -f "$APK"
+          test -f "$COMPAT"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+            gh release upload "$GITHUB_REF_NAME" "$APK" "$COMPAT" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$APK" --verify-tag --title "NLdy ${GITHUB_REF_NAME#v}" --generate-notes
+            gh release create "$GITHUB_REF_NAME" "$APK" "$COMPAT" --verify-tag --title "NLdy ${GITHUB_REF_NAME#v}" --generate-notes
           fi

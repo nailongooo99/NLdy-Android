@@ -25,12 +25,31 @@ VERSION="${NLDY_VERSION_NAME:-2.0.6}"
 if [ -z "${NLDY_KEYSTORE:-}" ]; then
     echo 'Warning: using Android debug signing for a locally installable, optimized Release verification APK. Do NOT publish it.'
 fi
-sh "$GRADLE" --no-daemon clean testReleaseUnitTest assembleRelease
+# Both store-distributed APKs must pass their OWN real JVM test and R8 release build.
+sh "$GRADLE" --no-daemon clean testFullReleaseUnitTest testCompatReleaseUnitTest assembleFullRelease assembleCompatRelease
 mkdir -p build/distributions
-APK="$(find build/outputs/apk/release -maxdepth 1 -name '*.apk' -type f | head -n 1)"
-test -n "$APK"
-test -s build/outputs/mapping/release/mapping.txt
-cp "$APK" "build/distributions/NLdy-$VERSION.apk"
-"$SDK/build-tools/37.0.0/apksigner" verify --verbose "build/distributions/NLdy-$VERSION.apk"
-"$SDK/build-tools/37.0.0/zipalign" -c -v 4 "build/distributions/NLdy-$VERSION.apk"
-echo "OK: build/distributions/NLdy-$VERSION.apk"
+
+package_variant() {
+    flavor="$1"
+    min_api="$2"
+    destination="$3"
+    # Refuse ambiguous/missing APK outputs or an absent R8 mapping.
+    set -- "build/outputs/apk/$flavor/release/"*.apk
+    if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+        echo "Expected exactly one signed $flavor Release APK." >&2
+        return 1
+    fi
+    test -s "build/outputs/mapping/${flavor}Release/mapping.txt"
+    cp "$1" "$destination"
+    "$SDK/build-tools/37.0.0/apksigner" verify --verbose "$destination"
+    "$SDK/build-tools/37.0.0/zipalign" -c -v 4 "$destination"
+    # Validate the merged APK manifest, not just the declared Gradle minSdk.
+    badging=$("$SDK/build-tools/37.0.0/aapt2" dump badging "$destination")
+    printf '%s\n' "$badging" | grep -Fqx "sdkVersion:'$min_api'"
+    printf '%s\n' "$badging" | grep -Fq "package: name='ink.pengfei.douyin'"
+    echo "OK: $destination (minSdk $min_api)"
+}
+
+# Keep the traditional filename for the full material release.
+package_variant full 33 "build/distributions/NLdy-$VERSION.apk"
+package_variant compat 23 "build/distributions/NLdy-$VERSION-compat.apk"

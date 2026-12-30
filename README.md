@@ -10,11 +10,11 @@ NLdy 是基于 Kotlin / Jetpack Compose 与 AndroidX Media3（保留既有 Java 
 
 ## UI 重构（COUI 2.3.0）
 
-本次以用户上传的 COUI 2.3.0 源码为唯一视觉规范，直接集成上游 Apache-2.0 库（COUI UI、blur、icons、preference）。五项悬浮导航采用真实 `FloatingNavigationBar` / `FloatingNavigationBarItem`，使用原版 56dp 胶囊、图标、触摸动效、边缘光影与材质混合；不再使用 Glasmio 自绘选中透镜。保持推荐视频播放时隐藏底栏及原有频道切换逻辑。
+本次以用户上传的 COUI 2.3.0 源码为唯一视觉规范，直接集成上游 Apache-2.0 库（COUI UI、icons、preference；完整材质版额外集成 blur）。五项悬浮导航采用真实 `FloatingNavigationBar` / `FloatingNavigationBarItem`，使用原版 56dp 胶囊、图标、触摸动效、边缘光影与材质混合；不再使用 Glasmio 自绘选中透镜。保持推荐视频播放时隐藏底栏及原有频道切换逻辑。
 
 Java 页面沿用原有业务视图与回调，统一通过 `CouiTokens.java`、`Ui.java`、COUI squircle 原库轮廓和原生材质适配器使用 COUI 深浅色、字号、控件几何。播放 Compose 控件接入 COUI Theme、Text、IconButton。视频画面、原品牌、登录、网络、账户及 Media3 内核不变。旧 View 的按钮、输入、弹窗等不是全部原库 Compose 控件，不能承诺整应用逐像素一致或全部材质无降级。
 
-悬浮栏在运行时着色器可用且页面捕获成功时，通过 COUI 的 `layerBackdrop` 与 `couiViewBlur` 实现原库材质；API 23–32、硬件画面不可捕获时使用 COUI 自带的实色回退。页面取样限频且只在可见时进行，旧设备兼容保留。详见 [COUI 设计与验证说明](docs/COUI_DESIGN_CONTRACT.md)。
+完整材质版在 API 33 以上使用 COUI 的 `layerBackdrop` 与 `couiViewBlur` 实现原库底栏材质；硬件画面不可捕获时使用 COUI 的实色回退。兼容版不打包仅支持 API 33+ 的 blur AAR，使用同一原库悬浮栏及其无背景模糊回退，不启动背景采样。页面取样限频且只在可见时进行，旧设备兼容保留。详见 [COUI 设计与验证说明](docs/COUI_DESIGN_CONTRACT.md)。
 
 ## 手机端使用
 
@@ -36,7 +36,9 @@ Java 页面沿用原有业务视图与回调，统一通过 `CouiTokens.java`、
 
 ## 环境与兼容性
 
-- Android 6.0（API 23）及以上，compileSdk 37.0、targetSdk 34。
+- 同一项目、同一签名、包名与版本，构建两个 R8 Full Release APK；compileSdk 37.0、targetSdk 34 保持不变。
+  - **`NLdy-2.0.6.apk`**：完整材质版（Android 13 / API 33 及以上）。
+  - **`NLdy-2.0.6-compat.apk`**：兼容版（Android 6.0 / API 23 及以上），不含 COUI blur AAR。Android 6–12 请下载此版本；新设备优先完整材质版。
 - Java/Kotlin 源码、COUI 2.3.0（Compose 1.11.1、Kotlin 2.4.10），构建工具与上传参考项目对齐：JDK 21、Gradle 9.6.1、AGP 9.3.1、Android Build Tools 37.0.0。
 - 使用原生屏幕密度与系统字体比例、状态栏及导航栏，不再强制横屏或修改设备密度。支持常规全面屏和系统软键盘。
 - 保留原应用 ID `ink.pengfei.douyin`、本地配置及账号数据存储结构。原版本号 `2.0.6` / versionCode 2006 保持不变。若发布新版本请同步更新 `build.gradle` 与 `build.sh` 的默认版本值、或设置对应环境变量。
@@ -50,8 +52,8 @@ Java 页面沿用原有业务视图与回调，统一通过 `CouiTokens.java`、
 ### 先在 Actions 测试构建（推荐）
 
 1. 在 GitHub 仓库的 **Actions** 页面选择 **NLdy Release**。
-2. 点击 **Run workflow**。工作流会安装 JDK、SDK、Gradle，执行静态检查、既有播放与材质 JVM 回归测试、底栏采样策略 JVM 回归测试、Kotlin 手势策略 JUnit 测试并构建 Release APK。
-3. 构建成功后，在该次运行页面的 Artifacts 下载 `NLdy-release-apk`；内含 APK，同时可下载用于排查混淆崩溃的 `NLdy-release-mapping`。
+2. 点击 **Run workflow**。工作流会安装 JDK、SDK、Gradle，执行静态检查、既有播放与材质 JVM 回归测试、底栏采样策略 JVM 回归测试、Kotlin 手势策略 JUnit 测试并分别构建两个 Release APK。
+3. 构建成功后，在该次运行页面的 Artifacts 下载 `NLdy-release-apk`；内含完整材质版和兼容版 APK，同时可下载两份用于排查混淆崩溃的 `NLdy-release-mapping`。
 4. 无发布签名时，手动测试构建使用 Android 调试签名（仍然是非 debug、已开启 R8 Full 的 Release 构建），只供测试，不应拿去正式发行。每次使用临时密钥可能导致无法覆盖安装。
 
 ### 正式发行（需要固定签名）
@@ -86,7 +88,7 @@ git tag v2.0.6
 git push origin v2.0.6
 ```
 
-标签触发工作流，构建成功、签名校验通过且标签版本匹配后，自动将 `NLdy-2.0.6.apk` 上传至 GitHub Release。正式发行缺少签名 Secrets 时会直接失败，不会用临时测试密钥发布。
+标签触发工作流，构建成功、签名校验通过且标签版本匹配后，自动将 `NLdy-2.0.6.apk` 和 `NLdy-2.0.6-compat.apk` 一并上传至 GitHub Release。正式发行缺少签名 Secrets 时会直接失败，不会用临时测试密钥发布。
 
 ## 本地构建（可选）
 
@@ -109,9 +111,9 @@ sh tools/test_dock_capture.sh
 sh build.sh
 ```
 
-AGP 9 默认仅生成已测试构建类型（通常为 debug）的单元测试组件。本项目在 `gradle.properties` 中显式设置 `android.onlyEnableUnitTestForTheTestedBuildType=false`，保留真正的 `testReleaseUnitTest` 任务；其失败时禁止发行，不改用空任务或跳过测试。
+AGP 9 默认仅生成已测试构建类型（通常为 debug）的单元测试组件。本项目在 `gradle.properties` 中显式设置 `android.onlyEnableUnitTestForTheTestedBuildType=false`，保留真正的 `testFullReleaseUnitTest` 与 `testCompatReleaseUnitTest` 任务；任一失败时禁止发行，不改用空任务或跳过测试。
 
-产物：`build/distributions/NLdy-2.0.6.apk`；R8 映射：`build/outputs/mapping/release/mapping.txt`。
+产物：`build/distributions/NLdy-2.0.6.apk`（完整材质）及 `build/distributions/NLdy-2.0.6-compat.apk`（兼容）。R8 映射分别保存在 `build/outputs/mapping/fullRelease/mapping.txt` 和 `build/outputs/mapping/compatRelease/mapping.txt`。构建脚本核验每个 APK 的实际 minSdk、应用包名、签名和对齐。
 
 正式签名的本地构建请先设置环境变量 `NLDY_KEYSTORE`（JKS 完整路径）、`NLDY_STORE_PASSWORD`、`NLDY_KEY_ALIAS`、`NLDY_KEY_PASSWORD` 和 `NLDY_REQUIRE_RELEASE_SIGNING=true`，然后执行同一个脚本。所有环境变量只能在可信环境中设置。
 
