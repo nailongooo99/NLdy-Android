@@ -19,3 +19,12 @@
 用户提供的日志显示 SDK 许可证已接受，但安装阶段报 `Failed to find package 'platforms;android-37'`，编译步骤未执行。已将 workflow 安装及检测路径改为 Android SDK Platform 37.0（`platforms;android-37.0`），在 sdkmanager 使用 `--channel=3`，Gradle 显式声明 release(37)、minorApiLevel=0，并明确对齐 KGP 与 COUI 的 Kotlin 2.4.10。保留版本、业务源码和 R8 Full。实际 Android SDK 下载/完整 APK 编译仍需 Actions 验证。
 
 本轮额外模拟验证通过 8 项：SDK 已安装、两项缺失、仅平台缺失、仅 Build Tools 缺失、许可证失败、安装失败、本地 SDK 缺失和本地 Build Tools 缺失。235 项原 JVM 断言及静态检查复跑通过。模拟验证不代表真实 SDK 下载或安卓编译成功。
+
+
+## GitHub Actions #9 构建修复
+
+日志确认 Android SDK 37.0、Gradle 9.6.1 和项目静态检查已成功。构建在 Gradle 任务选择阶段终止：`Task 'testReleaseUnitTest' not found in root project 'NLdy'`。AGP 9 默认仅为 tested build type 创建 JVM 单元测试组件；本项目需要 Release 单元测试，因此显式设置 `android.onlyEnableUnitTestForTheTestedBuildType=false`。依据 Android 官方 AGP 9.0 发行说明：https://developer.android.com/build/releases/agp-9-0-0-release-notes 。
+
+保留原 `clean testReleaseUnitTest assembleRelease` 命令、签名/对齐检查、R8 Full、COUI 2.3.0 及所有原源码。静态检查增加对应配置与真实测试门禁断言。当前环境仍不具备 Android SDK 和可下载 Gradle 依赖的网络条件，未运行实际的 AGP 任务或生成 APK。下一次 Actions 应验证 Release 测试任务、编译与 R8。
+
+本轮复跑：60 个 Java 源文件语法检查、项目静态检查和原 235 项 JVM 断言全部通过。这里只验证源码及测试门禁配置，实际 Gradle Release 单元测试仍待 CI。

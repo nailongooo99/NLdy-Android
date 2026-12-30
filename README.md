@@ -109,6 +109,8 @@ sh tools/test_dock_capture.sh
 sh build.sh
 ```
 
+AGP 9 默认仅生成已测试构建类型（通常为 debug）的单元测试组件。本项目在 `gradle.properties` 中显式设置 `android.onlyEnableUnitTestForTheTestedBuildType=false`，保留真正的 `testReleaseUnitTest` 任务；其失败时禁止发行，不改用空任务或跳过测试。
+
 产物：`build/distributions/NLdy-2.0.6.apk`；R8 映射：`build/outputs/mapping/release/mapping.txt`。
 
 正式签名的本地构建请先设置环境变量 `NLDY_KEYSTORE`（JKS 完整路径）、`NLDY_STORE_PASSWORD`、`NLDY_KEY_ALIAS`、`NLDY_KEY_PASSWORD` 和 `NLDY_REQUIRE_RELEASE_SIGNING=true`，然后执行同一个脚本。所有环境变量只能在可信环境中设置。

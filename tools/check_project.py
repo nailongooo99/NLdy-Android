@@ -21,7 +21,12 @@ for f in java:
 assert not list((root / 'src').rglob('update/*.java'))
 gradle = (root / 'build.gradle').read_text()
 assert "minifyEnabled true" in gradle and "shrinkResources true" in gradle
-assert "android.enableR8.fullMode=true" in (root / 'gradle.properties').read_text()
+properties = (root / 'gradle.properties').read_text()
+assert "android.enableR8.fullMode=true" in properties
+assert re.findall(r'^android\.onlyEnableUnitTestForTheTestedBuildType\s*=\s*(\w+)\s*$', properties, re.M) == ["false"], (
+    "AGP 9 requires this property to preserve the real testReleaseUnitTest task")
+assert re.search(r'(?m)^sh "\$GRADLE" --no-daemon clean testReleaseUnitTest assembleRelease$', (root / 'build.sh').read_text()), (
+    "Release JVM tests must run before creating the optimized APK; do not skip or fake this gate")
 assert (root / '.github/workflows/release.yml').is_file()
 print(f'PASS: {len(activities)} portrait activities; {len(java)} Java sources; NLdy branding, removed TV remote and update references, R8 release config.')
 
