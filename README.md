@@ -36,7 +36,7 @@ Java 页面沿用原有业务视图与回调，统一通过 `CouiTokens.java`、
 
 ## 环境与兼容性
 
-- Android 6.0（API 23）及以上，compileSdk 37、targetSdk 34。
+- Android 6.0（API 23）及以上，compileSdk 37.0、targetSdk 34。
 - Java/Kotlin 源码、COUI 2.3.0（Compose 1.11.1、Kotlin 2.4.10），构建工具与上传参考项目对齐：JDK 21、Gradle 9.6.1、AGP 9.3.1、Android Build Tools 37.0.0。
 - 使用原生屏幕密度与系统字体比例、状态栏及导航栏，不再强制横屏或修改设备密度。支持常规全面屏和系统软键盘。
 - 保留原应用 ID `ink.pengfei.douyin`、本地配置及账号数据存储结构。原版本号 `2.0.6` / versionCode 2006 保持不变。若发布新版本请同步更新 `build.gradle` 与 `build.sh` 的默认版本值、或设置对应环境变量。
@@ -90,7 +90,14 @@ git push origin v2.0.6
 
 ## 本地构建（可选）
 
-安装 JDK 21、Android SDK Platform 37 / Build Tools 37.0.0，设置 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT`，可使用工程附带 Gradle Wrapper。
+安装 JDK 21、Android SDK Platform 37.0 / Build Tools 37.0.0，设置 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT`，可使用工程附带 Gradle Wrapper。
+
+API 37 的 SDK 包名必须包含小版本号，避免 Actions 报 `Failed to find package 'platforms;android-37'`：
+
+```sh
+sdkmanager --channel=3 --licenses
+sdkmanager --channel=3 --install "platforms;android-37.0" "build-tools;37.0.0"
+```
 
 ```sh
 python3 tools/check_project.py

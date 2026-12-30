@@ -12,3 +12,10 @@
 - GitHub Actions 请先手动 Run workflow；只有编译、单测、签名和 R8 mapping 全部成功后再做真机验收和正式发行。
 
 提交描述：refactor(ui): 接入 COUI 2.3.0 悬浮导航及材质主题，统一控件视觉并保留原有业务和 R8 Full 发布流程。
+
+
+## GitHub Actions #8 构建修复
+
+用户提供的日志显示 SDK 许可证已接受，但安装阶段报 `Failed to find package 'platforms;android-37'`，编译步骤未执行。已将 workflow 安装及检测路径改为 Android SDK Platform 37.0（`platforms;android-37.0`），在 sdkmanager 使用 `--channel=3`，Gradle 显式声明 release(37)、minorApiLevel=0，并明确对齐 KGP 与 COUI 的 Kotlin 2.4.10。保留版本、业务源码和 R8 Full。实际 Android SDK 下载/完整 APK 编译仍需 Actions 验证。
+
+本轮额外模拟验证通过 8 项：SDK 已安装、两项缺失、仅平台缺失、仅 Build Tools 缺失、许可证失败、安装失败、本地 SDK 缺失和本地 Build Tools 缺失。235 项原 JVM 断言及静态检查复跑通过。模拟验证不代表真实 SDK 下载或安卓编译成功。

@@ -37,9 +37,11 @@ jobs:
           export ANDROID_SDK_ROOT="$SDK"
           printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$SDK" "$SDK" >> "$GITHUB_ENV"
 
+          # API 37 uses the major.minor SDK identifier, not the old undotted form.
+          # Channel 3 makes the exact pinned packages visible even on preview feeds.
           packages=()
-          if [[ ! -f "$SDK/platforms/android-37/android.jar" ]]; then
-            packages+=("platforms;android-37")
+          if [[ ! -f "$SDK/platforms/android-37.0/android.jar" ]]; then
+            packages+=("platforms;android-37.0")
           fi
           if [[ ! -x "$SDK/build-tools/37.0.0/aapt2" ||
                 ! -x "$SDK/build-tools/37.0.0/apksigner" ||
@@ -58,13 +60,13 @@ jobs:
             fi
             # Accept SDK licenses as in the original CI setup, without treating
             # yes exiting on SIGPIPE as a failure; retain sdkmanager's status.
-            (set +o pipefail; yes 2>/dev/null | "$SDKMANAGER" --sdk_root="$SDK" --licenses)
-            "$SDKMANAGER" --sdk_root="$SDK" --install "${packages[@]}"
+            (set +o pipefail; yes 2>/dev/null | "$SDKMANAGER" --sdk_root="$SDK" --channel=3 --licenses)
+            "$SDKMANAGER" --sdk_root="$SDK" --channel=3 --install "${packages[@]}"
           else
-            echo "Using the preinstalled Android 37 SDK and Build Tools 37.0.0."
+            echo "Using the preinstalled Android 37.0 SDK and Build Tools 37.0.0."
           fi
 
-          test -f "$SDK/platforms/android-37/android.jar"
+          test -f "$SDK/platforms/android-37.0/android.jar"
           test -x "$SDK/build-tools/37.0.0/aapt2"
           test -x "$SDK/build-tools/37.0.0/apksigner"
           test -x "$SDK/build-tools/37.0.0/zipalign"

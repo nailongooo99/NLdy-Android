@@ -64,6 +64,12 @@ assert 'Arrays.equals(pixels,previous)' in backdrop and 'bitmap.copy' in backdro
 assert 'removeOnPreDrawListener(preDraw)' in backdrop and 'removeCallbacks(captureTask)' in backdrop
 workflow=(root/'.github/workflows/release.yml').read_text()
 assert 'test_coui_tokens.sh' in workflow and 'test_dock_capture.sh' in workflow
-assert "gradle-version: '9.6.1'" in workflow and 'android-37' in workflow
+assert "gradle-version: '9.6.1'" in workflow
+assert 'platforms;android-37.0' in workflow and 'platforms/android-37.0/android.jar' in workflow
+assert 'platforms;android-37"' not in workflow and 'platforms/android-37/android.jar' not in workflow
+assert '--channel=3 --install' in workflow and '--channel=3 --licenses' in workflow
+assert 'version = release(37)' in gradle and 'minorApiLevel = 0' in gradle
+assert 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.10' in gradle
+assert 'platforms/android-37.0/android.jar' in (root/'build.sh').read_text()
 assert 'coui-2.3.0.zip文件中的样式为准' in (root/'README.md').read_text()
 print('PASS: COUI 2.3.0 dependencies, upstream floating navigation/blur/shape, capture lifecycle and CI wiring.')
