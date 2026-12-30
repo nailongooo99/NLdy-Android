@@ -18,7 +18,7 @@ public final class CouiTokens {
         public final boolean dark;
         public final int accent,content,secondary,tertiary,container,prominentContainer,subtleStroke,
                 groupedBackground,elevatedBackground,separator,destructive,gray4,gray5,
-                segmentedBackground,press;
+                segmentedBackground,segmentedIndicator,press;
         private Palette(boolean dark) {
             this.dark=dark;
             accent=dark?0xFF1A8CFF:0xFF0080FF;
@@ -35,6 +35,8 @@ public final class CouiTokens {
             gray4=dark?0xFF353535:0xFFEBEBEB;
             gray5=dark?0xFF262626:0xFFE6E6E6;
             segmentedBackground=dark?0x26FFFFFF:0x14000000;
+            // COUI 2.3.0 TabRowWithContour / SegmentButton indicator, not the former dock lens.
+            segmentedIndicator=dark?0x33FFFFFF:0xB2FFFFFF;
             press=dark?0x33FFFFFF:0x1F000000; // native press color (no dock lens)
         }
     }

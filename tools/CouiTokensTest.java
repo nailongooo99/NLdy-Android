@@ -10,6 +10,8 @@ public final class CouiTokensTest {
         check(l.container==0xFFFAFAFA && d.container==0xFF1E1E1E,"COUI bar fallback");
         check(l.content==0xE6000000 && d.content==0xE6FFFFFF,"COUI labelPrimary");
         check(l.secondary==0x8A000000 && d.secondary==0x8AFFFFFF,"COUI labelSecondary");
+        check(CouiTokens.palette(false).segmentedIndicator==0xB2FFFFFF
+                && CouiTokens.palette(true).segmentedIndicator==0x33FFFFFF,"COUI segmented selection indicator");
         check(l.separator==0x1F000000 && d.separator==0x33FFFFFF,"COUI divider");
         check(l.destructive==0xFFDB382C && d.destructive==0xFFFF6C61,"COUI error");
         check(CouiTokens.NAV_HEIGHT==56 && CouiTokens.NAV_ICON_SLOT==24 && CouiTokens.NAV_LABEL_SIZE==10,"COUI dock sizes");

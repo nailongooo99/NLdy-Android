@@ -46,6 +46,18 @@ print(f'PASS: {len(kotlin)} Kotlin files; actual Compose integration, lifecycle 
 ui=(root/'src/ink/pengfei/douyin/ui/Ui.java').read_text()
 assert 'CouiTokens.palette' in ui and 'new CouiSolidDrawable' in ui
 assert 'new CouiProgressDrawable' in ui and 'CouiTokens.text' in ui
+# ParseJava only parses Java syntax. Catch dangling direct palette field references
+# in both Java and Kotlin after a token migration, before the Android build.
+tokens=(root/'src/ink/pengfei/douyin/ui/CouiTokens.java').read_text()
+palette_decl=tokens.split('public static final class Palette {', 1)[1].split('private Palette(', 1)[0]
+palette_fields={field.strip() for declaration in re.findall(r'public\s+final\s+(?:int|boolean)\s+([^;]+);', palette_decl)
+                for field in declaration.split(',')}
+assert 'segmentedIndicator' in palette_fields
+for f in java+kotlin:
+    for field in re.findall(r'(?:\bUi\s*\.\s*palette\s*\(\s*\)|\bCouiTokens\s*\.\s*(?:LIGHT|DARK))\s*\.\s*(\w+)', f.read_text()):
+        assert field in palette_fields, f'{f.relative_to(root)}: unknown CouiTokens.Palette field {field}'
+assert 'Ui.palette().segmentedIndicator' in (root/'src/ink/pengfei/douyin/ui/page/MePage.java').read_text()
+
 for module in ('coui-ui','coui-blur','coui-icons','coui-preference'):
     assert f'io.github.suqi8.coui.kmp:{module}:2.3.0' in gradle
 for f in java+kotlin:

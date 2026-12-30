@@ -386,7 +386,7 @@ public class MePage extends ShellPage {
                 tabLabels[i].setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
                 if (tabLines[i] != null) tabLines[i].setVisibility(View.INVISIBLE);
             } else {
-                tab.setBackground(active ? Ui.pill(c, Ui.palette().restingLens) : null);
+                tab.setBackground(active ? Ui.pill(c, Ui.palette().segmentedIndicator) : null);
                 tabLabels[i].setTextColor(active ? Ui.TEXT : Ui.TEXT_2);
                 tabLabels[i].setTypeface(Typeface.defaultFromStyle(
                         active ? Typeface.BOLD : Typeface.NORMAL));
