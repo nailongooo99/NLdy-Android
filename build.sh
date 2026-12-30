@@ -44,9 +44,21 @@ package_variant() {
     "$SDK/build-tools/37.0.0/apksigner" verify --verbose "$destination"
     "$SDK/build-tools/37.0.0/zipalign" -c -v 4 "$destination"
     # Validate the merged APK manifest, not just the declared Gradle minSdk.
-    badging=$("$SDK/build-tools/37.0.0/aapt2" dump badging "$destination")
-    printf '%s\n' "$badging" | grep -Fqx "sdkVersion:'$min_api'"
-    printf '%s\n' "$badging" | grep -Fq "package: name='ink.pengfei.douyin'"
+    if ! badging=$("$SDK/build-tools/37.0.0/aapt2" dump badging "$destination"); then
+        echo "ERROR: $flavor APK manifest inspection failed: $destination" >&2
+        return 1
+    fi
+    # AAPT2 renamed sdkVersion to minSdkVersion. Accept both exact field names.
+    if ! printf '%s\n' "$badging" | grep -Fqx -e "minSdkVersion:'$min_api'" -e "sdkVersion:'$min_api'"; then
+        echo "ERROR: $flavor APK must declare minSdk $min_api: $destination" >&2
+        printf '%s\n' "$badging" | grep -E '^(minSdkVersion|sdkVersion):' >&2 || true
+        return 1
+    fi
+    if ! printf '%s\n' "$badging" | grep -Eq "^package: name='ink[.]pengfei[.]douyin'([[:space:]]|$)"; then
+        echo "ERROR: $flavor APK has an unexpected application ID: $destination" >&2
+        printf '%s\n' "$badging" | grep '^package:' >&2 || true
+        return 1
+    fi
     echo "OK: $destination (minSdk $min_api)"
 }
 
