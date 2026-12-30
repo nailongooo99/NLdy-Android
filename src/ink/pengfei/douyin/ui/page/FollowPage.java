@@ -97,10 +97,12 @@ public class FollowPage extends ShellPage {
         col = Ui.column(c);
         col.setClipChildren(false);
         col.setClipToPadding(false);
-        Ui.padding(col, 16, 16, 16, 24);
+        Ui.padding(col, 16, 72, 16, 24);
         scroll.addView(col, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         addView(scroll, new LayoutParams(-1, -1));
+        addView(new ink.pengfei.douyin.ui.compose.ProgressiveTopView(c,"关注",scroll),
+                new LayoutParams(-1,Ui.dp(c,70),android.view.Gravity.TOP));
 
         rebuildStructure();
     }

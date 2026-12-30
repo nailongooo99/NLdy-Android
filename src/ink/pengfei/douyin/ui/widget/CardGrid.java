@@ -5,6 +5,8 @@ import android.view.View;
 import android.widget.LinearLayout;
 
 import ink.pengfei.douyin.ui.Ui;
+import ink.pengfei.douyin.App;
+import ink.pengfei.douyin.util.Store;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,7 +45,22 @@ public class CardGrid extends LinearLayout {
     private Runnable nearEnd;
     private int batch = 24;
     private int shown;
-    private int cols = 4;
+    private int cols = Store.DEFAULT_GRID_COLUMNS;
+    private final Store.GridPage gridPage;
+    private int requestedCols;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener gridListener =
+            (prefs, key) -> {
+                if (Store.gridKey(gridPage()).equals(key)) post(this::refreshColumnPreference);
+            };
+
+    private Store.GridPage gridPage() { return gridPage; }
+    private void refreshColumnPreference() {
+        int value = App.get().store().gridColumns(gridPage);
+        if (requestedCols == value) return;
+        requestedCols = value;
+        if (getWidth() > 0) scheduleRebuild(getWidth());
+        requestLayout();
+    }
     private int cardW = Ui.CARD_W;
     private int cardH = Ui.CARD_H;
     private int columnGap;
@@ -55,8 +72,12 @@ public class CardGrid extends LinearLayout {
     private boolean pendingRebuild;
     private int pendingFocusIndex = -1;
 
-    public CardGrid(Context c) {
+    public CardGrid(Context c) { this(c, Store.GridPage.HOME); }
+
+    public CardGrid(Context c, Store.GridPage page) {
         super(c);
+        gridPage = page;
+        requestedCols = App.get().store().gridColumns(page);
         setOrientation(VERTICAL);
         setClipChildren(false);
         setClipToPadding(false);
@@ -81,6 +102,9 @@ public class CardGrid extends LinearLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        App.get().store().registerGridListener(gridListener);
+        refreshColumnPreference();
+        if (getWidth() > 0) scheduleRebuild(getWidth());
         if (focusWatcher != null) {
             getViewTreeObserver().removeOnGlobalFocusChangeListener(focusWatcher);
             getViewTreeObserver().addOnGlobalFocusChangeListener(focusWatcher);
@@ -91,6 +115,7 @@ public class CardGrid extends LinearLayout {
 
     @Override
     protected void onDetachedFromWindow() {
+        App.get().store().unregisterGridListener(gridListener);
         if (focusWatcher != null) {
             getViewTreeObserver().removeOnGlobalFocusChangeListener(focusWatcher);
         }
@@ -173,16 +198,16 @@ public class CardGrid extends LinearLayout {
     }
 
     public static Metrics measureMetrics(Context c, int width) {
+        return measureMetrics(c,width,Store.DEFAULT_GRID_COLUMNS);
+    }
+
+    public static Metrics measureMetrics(Context c, int width, int requested) {
         float density = c.getResources().getDisplayMetrics().density;
-        int gap = Ui.dp(c, 16);
-        int columns = Math.max(1, (width + gap) / (Ui.dp(c, Ui.CARD_W + 4) + gap));
-        int wdp = Math.max(72, Math.min(Ui.CARD_W + 20,
-                (int) (((width - gap * (columns - 1)) / columns - Ui.dp(c, 4)) / density)));
-        int outer = Ui.dp(c, wdp + 4);
-        int colGap = columns > 1 ? Math.max(Ui.dp(c, 8),
-                (width - columns * outer) / (columns - 1)) : gap;
-        int hdp = Math.round(wdp * (float) Ui.CARD_H / Ui.CARD_W);
-        return new Metrics(columns, wdp, hdp, colGap, Ui.dp(c, 22));
+        int columns = GridLayoutPolicy.columns(width,density,requested);
+        int gap = GridLayoutPolicy.gap(width,density,columns);
+        int wdp = GridLayoutPolicy.cardDp(width,density,columns,gap);
+        int hdp = Math.max(1,Math.round(wdp*(float)Ui.CARD_H/Ui.CARD_W));
+        return new Metrics(columns,wdp,hdp,gap,Ui.dp(c,12));
     }
 
     @Override
@@ -203,14 +228,14 @@ public class CardGrid extends LinearLayout {
     }
 
     private void scheduleRebuild(final int width) {
-        if (pendingRebuild && width == lastWidth) return;
+        if (pendingRebuild) return;
         pendingRebuild = true;
         post(() -> {
             pendingRebuild = false;
             if (!isAttachedToWindow()) return;
             int w = getWidth() > 0 ? getWidth() : width;
             if (w <= 0) return;
-            Metrics m = measureMetrics(getContext(), w);
+            Metrics m = measureMetrics(getContext(), w, requestedCols);
             boolean metricsChanged = m.cols != cols || m.cardW != cardW || m.colGap != columnGap;
             lastWidth = w;
             if (metricsChanged || (shown == 0 && !data.isEmpty())) {
@@ -221,6 +246,7 @@ public class CardGrid extends LinearLayout {
                 cardW = m.cardW;
                 cardH = m.cardH;
                 columnGap = m.colGap;
+                rowGap = m.rowGap;
                 int keep = shown;
                 shown = 0;
                 removeAllViews();

@@ -1,8 +1,22 @@
 package ink.pengfei.douyin.ui;
 
 /** Pure gesture rules shared by touch handling and the JVM regression test. */
-final class PlaybackGesture {
+public final class PlaybackGesture {
     private PlaybackGesture() {}
+
+    public enum SpeedIntent { KEEP, LOCK, UNLOCK }
+    public static SpeedIntent speedIntent(float dx,float dy,float threshold) {
+        if (Float.isNaN(dx) || Float.isInfinite(dx) || Float.isNaN(dy) || Float.isInfinite(dy) || Math.abs(dy) <= Math.max(1f,threshold)
+                || Math.abs(dy) <= Math.abs(dx)) return SpeedIntent.KEEP;
+        return dy < 0 ? SpeedIntent.LOCK : SpeedIntent.UNLOCK;
+    }
+    public static boolean nextSpeedLock(boolean locked,SpeedIntent intent,boolean cancelled) {
+        if (cancelled || intent == SpeedIntent.KEEP) return locked;
+        return intent == SpeedIntent.LOCK;
+    }
+    public static boolean showPrimaryChrome(boolean active,boolean item,boolean standby,boolean released,boolean overlay) {
+        return active && item && !standby && !released && !overlay;
+    }
 
     static boolean side(float x, float width) {
         return width > 0 && x >= 0 && x <= width && (x <= width * .25f || x >= width * .75f);

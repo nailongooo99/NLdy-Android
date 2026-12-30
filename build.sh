@@ -21,7 +21,7 @@ for tool in aapt2 apksigner zipalign; do
         exit 1
     fi
 done
-VERSION="${NLDY_VERSION_NAME:-2.0.6}"
+VERSION="${NLDY_VERSION_NAME:-2.0.7}"
 if [ -z "${NLDY_KEYSTORE:-}" ]; then
     echo 'Warning: using Android debug signing for a locally installable, optimized Release verification APK. Do NOT publish it.'
 fi

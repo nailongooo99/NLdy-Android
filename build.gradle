@@ -39,8 +39,8 @@ android {
         applicationId 'ink.pengfei.douyin'
         minSdk 23
         targetSdk 34
-        versionCode = (System.getenv('NLDY_VERSION_CODE') ?: '2006').toInteger()
-        versionName = System.getenv('NLDY_VERSION_NAME') ?: '2.0.6'
+        versionCode = (System.getenv('NLDY_VERSION_CODE') ?: '2007').toInteger()
+        versionName = System.getenv('NLDY_VERSION_NAME') ?: '2.0.7'
     }
     // coui-blur itself declares API 33. Never force a manifest override.
     // Both APKs retain the same application ID, version and signing configuration.

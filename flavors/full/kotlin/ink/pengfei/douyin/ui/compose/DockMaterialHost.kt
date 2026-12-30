@@ -10,8 +10,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.RectangleShape
+import io.github.suqi8.coui.kmp.blur.ProgressiveBlur
+import io.github.suqi8.coui.kmp.blur.progressiveTextureBlur
+import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
+import io.github.suqi8.coui.kmp.blur.couiMaterialBlur
 import androidx.compose.ui.unit.IntSize
 import io.github.suqi8.coui.kmp.blur.ViewBlurStyle
+import io.github.suqi8.coui.kmp.blur.ViewBlurDefaults
 import io.github.suqi8.coui.kmp.blur.couiViewBlur
 import io.github.suqi8.coui.kmp.blur.isRuntimeShaderSupported
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
@@ -56,3 +62,48 @@ internal fun DockMaterialHost(frame: ImageBitmap?, content: @Composable () -> Un
 private fun MaterialBackdropSpec.toStyle() = ViewBlurStyle(
     blurRadiusPx = blurRadiusPx, layer1 = layer1, mode1 = mode1, layer2 = layer2, mode2 = mode2,
 )
+
+@Composable
+internal fun ProgressiveTopMaterial(frame: ImageBitmap?, content: @Composable () -> Unit) {
+    val recording = rememberLayerBackdrop(backgroundColor = Color(Ui.BG), onDraw = {
+        frame?.let { drawImage(it,dstSize=IntSize(size.width.roundToInt().coerceAtLeast(1),
+            size.height.roundToInt().coerceAtLeast(1))) }
+    })
+    Box(Modifier.fillMaxSize()) {
+        if (frame != null && isRuntimeShaderSupported()) {
+            Box(Modifier.matchParentSize().layerBackdrop(recording))
+            Box(Modifier.matchParentSize().progressiveTextureBlur(
+                backdrop=recording,shape=RectangleShape,blurRadius=24f,gradient=ProgressiveBlur.Top))
+        }
+        content()
+    }
+}
+
+@Composable
+internal fun ToolPopupMaterial(frame: ImageBitmap?, shape: Shape, content: @Composable () -> Unit) {
+    val recording = rememberLayerBackdrop(backgroundColor = Color(Ui.VIDEO_FILL), onDraw = {
+        frame?.let { drawImage(it,dstSize=IntSize(size.width.roundToInt().coerceAtLeast(1),
+            size.height.roundToInt().coerceAtLeast(1))) }
+    })
+    val enabled = frame != null && isRuntimeShaderSupported()
+    Box(Modifier.fillMaxSize()) {
+        if (enabled) Box(Modifier.matchParentSize().layerBackdrop(recording))
+        Box(if (enabled) Modifier.fillMaxSize().couiMaterialBlur(recording,
+            MaterialBlurDefaults.popup(isDark=true),shape) else Modifier.fillMaxSize()) { content() }
+    }
+}
+
+@Composable
+internal fun WatchPillMaterial(frame: ImageBitmap?, shape: Shape, content: @Composable () -> Unit) {
+    val recording = rememberLayerBackdrop(backgroundColor = Color(Ui.VIDEO_FILL), onDraw = {
+        frame?.let { drawImage(it,dstSize=IntSize(size.width.roundToInt().coerceAtLeast(1),
+            size.height.roundToInt().coerceAtLeast(1))) }
+    })
+    val enabled = frame != null && isRuntimeShaderSupported()
+    Box(Modifier.fillMaxSize()) {
+        if (enabled) Box(Modifier.matchParentSize().layerBackdrop(recording))
+        Box(if (enabled) Modifier.fillMaxSize().couiViewBlur(
+            backdrop=recording,style=ViewBlurDefaults.frameworkBottomBar(true),shape=shape)
+            else Modifier.fillMaxSize()) { content() }
+    }
+}

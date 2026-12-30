@@ -18,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -60,11 +62,22 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
     private var speed by mutableStateOf("1×")
     private var transient by mutableStateOf("")
     private var enabledChrome = false
+    private var barFrame by mutableStateOf<ImageBitmap?>(null)
+    private var toolsFrame by mutableStateOf<ImageBitmap?>(null)
     private var currentProgress = 0
     private val barGlass: GlassMaterial = Ui.glass(context, 100f, true, false)
     private val toolsGlass: GlassMaterial = Ui.glass(context, 26f, true, false)
     private val bar = ScrubFrame(context)
     private val tools = FrameLayout(context)
+    private val hint = android.widget.TextView(context).apply {
+        textSize = 14f
+        setTextColor(android.graphics.Color.WHITE)
+        gravity = Gravity.CENTER
+        background = Ui.glass(context, 100f, true, false)
+        setPadding(Ui.dp(context,16f),0,Ui.dp(context,16f),0)
+        visibility = GONE
+        isClickable = false
+    }
 
     init {
         clipChildren = false
@@ -76,27 +89,27 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
         val barComposition = ComposeView(context).apply {
             id = View.generateViewId()
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            setContent { CouiVideoTheme { BarContent() } }
+            setContent { CouiVideoTheme { WatchPillMaterial(barFrame,GlassShape(100.dp)) { BarContent() } } }
         }
         val toolComposition = ComposeView(context).apply {
             id = View.generateViewId()
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            setContent { CouiVideoTheme { ToolContent() } }
+            setContent { CouiVideoTheme { WatchPillMaterial(toolsFrame,GlassShape(26.dp)) { ToolContent() } } }
         }
         bar.addView(barComposition, LayoutParams(-1,-1))
         tools.addView(toolComposition, LayoutParams(-1,-1))
         addView(bar, LayoutParams(1,1,Gravity.BOTTOM or Gravity.START))
         addView(tools, LayoutParams(1,1,Gravity.BOTTOM or Gravity.END))
+        addView(hint, LayoutParams(-2,Ui.dp(context,44f),Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         visibility = GONE
     }
 
     fun bind(id: String, author: String, meta: String, avatar: String, liked: Boolean, likes: Long) {
         if (post.id != id) {
-            transient = ""
+            clearTransient()
             currentProgress = 0
             bar.cancelGesture()
-            barGlass.resetSample()
-            toolsGlass.resetSample()
+            resetSample()
         }
         post = Post(id, author, meta, avatar, liked, likes)
     }
@@ -111,19 +124,50 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
             else "%d:%02d".format(java.util.Locale.ROOT,sec/60,sec%60)
     }
     fun updatePlayback(isPaused: Boolean, speedLabel: String) { paused = isPaused; speed = speedLabel }
-    fun showTransient(label: String) { transient = label }
-    fun clearTransient() { transient = "" }
-    fun cancelPlaybackGesture() { bar.cancelGesture(); transient = "" }
-    fun resetSample() { barGlass.resetSample(); toolsGlass.resetSample() }
+    fun showTransient(label: String) {
+        transient = label
+        hint.text = label
+        hint.visibility = if (label.isBlank()) GONE else VISIBLE
+    }
+    fun clearTransient() { showTransient("") }
+    fun cancelPlaybackGesture() { bar.cancelGesture(); clearTransient() }
+    fun resetSample() {
+        barGlass.resetSample(); toolsGlass.resetSample()
+        barFrame=null; toolsFrame=null
+    }
+    fun materialSampleSize(): Int = if (COUI_BLUR_INCLUDED) 96 else 16
+    private fun cropFrame(frame: Bitmap,l: Float,t: Float,r: Float,b: Float): ImageBitmap? {
+        if (frame.isRecycled || frame.width <= 0 || frame.height <= 0) return null
+        val x=(l*frame.width).toInt().coerceIn(0,frame.width-1)
+        val y=(t*frame.height).toInt().coerceIn(0,frame.height-1)
+        val w=((r*frame.width).toInt()-x).coerceIn(1,frame.width-x)
+        val h=((b*frame.height).toInt()-y).coerceIn(1,frame.height-y)
+        // The Java caller recycles its own sample immediately. Never retain it.
+        return try {
+            val crop=Bitmap.createBitmap(frame,x,y,w,h)
+            if (crop === frame) frame.copy(Bitmap.Config.ARGB_8888,false)?.asImageBitmap()
+            else crop.asImageBitmap()
+        } catch (_: RuntimeException) { null }
+    }
     fun setBackdrop(frame: Bitmap, bottomTint: Int, railTint: Int) {
         if (!enabledChrome || visibility != VISIBLE) return
         barGlass.setBackdrop(bottomTint, railTint)
         toolsGlass.setBackdrop(railTint, bottomTint)
         barGlass.setFrameSample(frame, .04f, .78f, .82f, .99f)
         if (!clean) toolsGlass.setFrameSample(frame, .82f, .65f, .99f, .99f)
+        if (COUI_BLUR_INCLUDED) {
+            // Sample the actual control rectangles rather than the whole video.
+            fun sample(view: View): ImageBitmap? {
+                if (width <= 0 || height <= 0 || view.width <= 0 || view.height <= 0) return null
+                return cropFrame(frame,view.left.toFloat()/width,view.top.toFloat()/height,
+                    view.right.toFloat()/width,view.bottom.toFloat()/height)
+            }
+            barFrame=sample(bar)
+            toolsFrame=if(clean) null else sample(tools)
+        }
     }
     fun setPresentation(show: Boolean, clear: Boolean) {
-        if (!show) cancelPlaybackGesture()
+        if (!show) { cancelPlaybackGesture(); barFrame=null; toolsFrame=null }
         enabledChrome = show
         val changed = clean != clear
         clean = clear
@@ -151,12 +195,22 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
             marginEnd = g.margin
             bottomMargin = if (g.stackTools) bottom + g.barHeight + Ui.dp(context,8f) else bottom
         }
+        val hp = hint.layoutParams as LayoutParams
+        val hintBottom = bottom + g.barHeight + Ui.dp(context,12f) + if (g.stackTools && !clean) g.toolHeight else 0
+        if (hp.bottomMargin != hintBottom) { hp.bottomMargin = hintBottom; hint.layoutParams = hp }
         val oldB = bar.layoutParams as LayoutParams
         if (oldB.width != bp.width || oldB.height != bp.height || oldB.gravity != bp.gravity ||
             oldB.bottomMargin != bp.bottomMargin || oldB.marginStart != bp.marginStart) bar.layoutParams = bp
         val oldT = tools.layoutParams as LayoutParams
         if (oldT.width != tp.width || oldT.height != tp.height || oldT.bottomMargin != tp.bottomMargin ||
             oldT.marginEnd != tp.marginEnd) tools.layoutParams = tp
+    }
+
+    fun toolAnchor(): android.graphics.Rect {
+        val loc = IntArray(2)
+        tools.getLocationInWindow(loc)
+        val height = tools.height / 2
+        return android.graphics.Rect(loc[0], loc[1], loc[0]+tools.width, loc[1]+height)
     }
 
     private fun accessibilitySeek(delta: Int): Boolean {
@@ -168,11 +222,7 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
     }
 
     @Composable private fun BarContent() {
-        if (transient.isNotBlank()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                GlassText(transient, 17, bold = true)
-            }
-        } else if (clean) {
+        if (clean) {
             Row(Modifier.fillMaxSize().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 ActionKey(IconView.CLOSE, "退出清屏", onClick = actions::exitClean)
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center) {

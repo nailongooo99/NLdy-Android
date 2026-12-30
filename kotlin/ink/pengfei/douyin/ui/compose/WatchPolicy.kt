@@ -18,7 +18,8 @@ object WatchPolicy {
         !cancelled && axis == Axis.VERTICAL && dy < -threshold.coerceAtLeast(1f)
 
     @JvmStatic fun shouldLockSpeed(dx: Float, dy: Float, threshold: Float): Boolean =
-        dy < -threshold.coerceAtLeast(1f) && -dy > abs(dx)
+        ink.pengfei.douyin.ui.PlaybackGesture.speedIntent(dx,dy,threshold) ==
+            ink.pengfei.douyin.ui.PlaybackGesture.SpeedIntent.LOCK
 
     data class DockGeometry(val barWidth: Int, val barHeight: Int, val toolHeight: Int,
                             val margin: Int, val stackTools: Boolean)

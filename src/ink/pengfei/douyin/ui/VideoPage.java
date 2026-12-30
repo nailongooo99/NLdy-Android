@@ -143,6 +143,7 @@ public class VideoPage extends FrameLayout {
     private TextView errorHint;
     private boolean clearScreen;
     private boolean overlayPinned;
+    private boolean activeChromePage;
     private boolean temporarySpeed;
     private boolean sessionSpeedLocked;
     private ExoPlayer dragPlayer;
@@ -510,14 +511,19 @@ public class VideoPage extends FrameLayout {
         try {
             player.setPlaybackSpeed(2f);
             temporarySpeed = true;
-            showGestureHud("2× · 上滑锁定");
+            showGestureHud(sessionSpeedLocked ? "2× 已锁定 · 下滑解锁" : "2× · 上滑锁定");
             return true;
         } catch (Exception ignored) { return false; }
     }
 
     // Session-local override; ordinary hold still restores the saved preference on release.
-    public void previewSpeedLock(boolean lock) {
-        if (temporarySpeed) showGestureHud(lock ? "松手锁定 2×" : "2× · 上滑锁定");
+    public void previewSpeedLock(PlaybackGesture.SpeedIntent intent) {
+        if (!temporarySpeed) return;
+        switch (intent) {
+            case LOCK: showGestureHud("松手锁定 2×"); break;
+            case UNLOCK: showGestureHud(sessionSpeedLocked ? "松手解除锁定" : "松手恢复原倍速"); break;
+            default: showGestureHud(sessionSpeedLocked ? "2× 已锁定 · 下滑解锁" : "2× · 上滑锁定");
+        }
     }
     public void setSessionSpeedLocked(boolean locked) {
         sessionSpeedLocked=locked;
@@ -725,6 +731,7 @@ public class VideoPage extends FrameLayout {
         if (urls.isEmpty()) return;
         if (urls.size() > 1) urls = PlayRoute.sort(urls);
         standbyMode = true;
+        refreshPrimaryChrome();
         wantPlay = false;
         urlIndex = 0;
         openUrl();
@@ -1500,6 +1507,7 @@ public class VideoPage extends FrameLayout {
 
     public void setOverlayPinned(boolean pinned) {
         overlayPinned=pinned;
+        refreshPrimaryChrome();
         applyRepeatSetting();
     }
 
@@ -1532,40 +1540,61 @@ public class VideoPage extends FrameLayout {
         paintCenterToggle();
     }
 
+    public void setActiveChromePage(boolean active) {
+        activeChromePage = active;
+        if (!active) {
+            handler.removeCallbacks(hideChromeTask);
+            handler.removeCallbacks(hideInfoPreviewTask);
+            chromeVisible = false;
+            infoPreviewVisible = false;
+        }
+        refreshPrimaryChrome();
+    }
+
+    private void refreshPrimaryChrome() {
+        watchChrome.setPresentation(PlaybackGesture.showPrimaryChrome(activeChromePage,item != null,
+                standbyMode,released,overlayPinned), clearScreen);
+    }
+
+    public android.graphics.Rect toolAnchor() { return watchChrome.toolAnchor(); }
+    public TextureView getToolBackdropTexture() {
+        return textureView.getVisibility() == VISIBLE ? textureView : null;
+    }
+
     private void applyChromeVisibilityNow(boolean visible, boolean notifyHost) {
         chromeVisible = visible;
         infoPreviewVisible = false;
-        watchChrome.setPresentation(visible && item != null && !standbyMode && !released, clearScreen);
+        refreshPrimaryChrome();
         paintCenterToggle();
         if (notifyHost && actions != null) actions.onChromeVisibilityChanged(visible);
     }
 
     public void showInfoPreview() {
-        if (released || standbyMode || item == null) return;
+        if (released || standbyMode || item == null || !activeChromePage || overlayPinned) return;
         handler.removeCallbacks(hideInfoPreviewTask);
         infoPreviewVisible = !chromeVisible;
         syncProgressUi();
-        watchChrome.setPresentation(true, clearScreen);
+        refreshPrimaryChrome();
     }
 
     public void hideInfoPreview() { hideInfoPreviewImmediately(); }
     public void hideInfoPreviewImmediately() {
         handler.removeCallbacks(hideInfoPreviewTask);
         infoPreviewVisible = false;
-        if (!chromeVisible) watchChrome.setPresentation(false, clearScreen);
+        refreshPrimaryChrome();
     }
 
     public boolean isInfoPreviewVisible() { return infoPreviewVisible && !chromeVisible; }
 
     public void showChrome() { showChrome(true); }
     public void showChrome(boolean autoHide) {
-        if (released || standbyMode || item == null) return;
+        if (released || standbyMode || item == null || !activeChromePage || overlayPinned) return;
         handler.removeCallbacks(hideChromeTask);
         handler.removeCallbacks(hideInfoPreviewTask);
         chromeVisible = true;
         infoPreviewVisible = false;
         syncProgressUi();
-        watchChrome.setPresentation(true, clearScreen);
+        refreshPrimaryChrome();
         if (actions != null) actions.onChromeVisibilityChanged(true);
         if (autoHide) resetChromeTimeout();
     }
@@ -1575,7 +1604,7 @@ public class VideoPage extends FrameLayout {
         chromeVisible = false;
         infoPreviewVisible = false;
         handler.removeCallbacks(hideChromeTask);
-        watchChrome.setPresentation(false, clearScreen);
+        refreshPrimaryChrome();
         if (wasVisible && actions != null) actions.onChromeVisibilityChanged(false);
         // Auto-hide no longer removes the primary control area.
         showInfoPreview();
@@ -1962,6 +1991,7 @@ public class VideoPage extends FrameLayout {
 
     public void releaseAll() {
         released = true;
+        refreshPrimaryChrome();
         playingState = false;
         standbyMode = false;
         hideLoadingSpinner();
@@ -1978,12 +2008,14 @@ public class VideoPage extends FrameLayout {
         lastColorSample = now;
         try {
             if (textureView.getVisibility() == VISIBLE && textureView.isAvailable()) {
-                android.graphics.Bitmap b = textureView.getBitmap(16, 16);
+                int sampleSize = watchChrome.materialSampleSize();
+                android.graphics.Bitmap b = textureView.getBitmap(sampleSize, sampleSize);
                 if (b != null) { try { publishVideoColors(b); } finally { b.recycle(); } return; }
             }
             if (Build.VERSION.SDK_INT >= 24 && surfaceView.getVisibility() == VISIBLE
                     && surfaceView.getHolder().getSurface().isValid()) {
-                final android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(16, 16,
+                final int sampleSize = watchChrome.materialSampleSize();
+                final android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(sampleSize, sampleSize,
                         android.graphics.Bitmap.Config.ARGB_8888);
                 final long generation = itemGeneration;
                 final ExoPlayer source = player;

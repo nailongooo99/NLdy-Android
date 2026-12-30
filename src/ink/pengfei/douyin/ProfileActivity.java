@@ -234,7 +234,7 @@ public class ProfileActivity extends Activity {
         col.addView(title, Ui.margin(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, 14));
 
-        final CardGrid grid = posts.isEmpty() ? null : new CardGrid(this);
+        final CardGrid grid = posts.isEmpty() ? null : new CardGrid(this, ink.pengfei.douyin.util.Store.GridPage.PROFILE);
         if (grid != null) {
             grid.setId(View.generateViewId());
             back.setNextFocusDownId(grid.getId());

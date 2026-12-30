@@ -81,7 +81,9 @@ public class FeedView extends FrameLayout {
     private float downX, downY;
     private boolean tapCandidate;
     private boolean multiTouch, pinchHandled, held, gestureActive, clearScreen;
-    private boolean lockSpeedCandidate, sessionSpeedLocked;
+    private PlaybackGesture.SpeedIntent speedIntent =
+            PlaybackGesture.SpeedIntent.KEEP;
+    private boolean sessionSpeedLocked;
     private int lockedAtSpeedIndex = -1;
     private float initialSpan, lastTapX, lastTapY;
     private VideoPage gesturePage, fastPage, pendingTapPage;
@@ -255,6 +257,7 @@ public class FeedView extends FrameLayout {
             addView(pages[i], new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         }
         pages[0].setVisibility(VISIBLE);
+        pages[0].setActiveChromePage(true);
 
         setOnTouchListener(new OnTouchListener() {
             @Override public boolean onTouch(View v, MotionEvent e) {
@@ -377,7 +380,7 @@ public class FeedView extends FrameLayout {
     public boolean hasVisibleUiMenu() {
         if (menu != null || commentDrawer != null) return true;
         VideoPage curPage = pages[curSlot];
-        if (curPage != null && (curPage.isChromeVisible() || curPage.isInfoPreviewVisible())) return true;
+        if (curPage != null && curPage.isChromeVisible()) return true;
         return seekHud != null && seekHud.getVisibility() == VISIBLE;
     }
 
@@ -401,10 +404,6 @@ public class FeedView extends FrameLayout {
         VideoPage curPage = pages[curSlot];
         if (curPage != null && curPage.isChromeVisible()) {
             curPage.hideChrome();
-            requestFocus();
-            dismissed = true;
-        } else if (curPage != null && curPage.isInfoPreviewVisible()) {
-            curPage.hideInfoPreview();
             requestFocus();
             dismissed = true;
         }
@@ -434,10 +433,6 @@ public class FeedView extends FrameLayout {
         VideoPage curPage = pages[curSlot];
         if (curPage != null && curPage.isChromeVisible()) {
             curPage.hideChromeImmediately(restoreFocus);
-            if (restoreFocus) requestFocus();
-            dismissed = true;
-        } else if (curPage != null && curPage.isInfoPreviewVisible()) {
-            curPage.hideInfoPreviewImmediately();
             if (restoreFocus) requestFocus();
             dismissed = true;
         }
@@ -486,7 +481,7 @@ public class FeedView extends FrameLayout {
         gestureActive = validGesturePage();
         tapCandidate = gestureActive;
         multiTouch = pinchHandled = held = false;
-        lockSpeedCandidate = false;
+        speedIntent = PlaybackGesture.SpeedIntent.KEEP;
         initialSpan = 0f;
     }
 
@@ -497,7 +492,7 @@ public class FeedView extends FrameLayout {
         gestureActive = false;
         tapCandidate = false;
         multiTouch = pinchHandled = held = false;
-        lockSpeedCandidate = false;
+        speedIntent = PlaybackGesture.SpeedIntent.KEEP;
         gesturePage = null;
         gestureItem = null;
     }
@@ -594,12 +589,14 @@ public class FeedView extends FrameLayout {
                         }
                     }
                 } else if (held && fastPage != null) {
-                    boolean candidate = ink.pengfei.douyin.ui.compose.WatchPolicy.shouldLockSpeed(
-                            e.getX()-downX,e.getY()-downY,Ui.dp(this,64));
-                    if (candidate != lockSpeedCandidate) {
-                        lockSpeedCandidate=candidate;
+                    PlaybackGesture.SpeedIntent candidate =
+                            PlaybackGesture.speedIntent(
+                                    e.getX()-downX,e.getY()-downY,Ui.dp(this,64));
+                    if (candidate != speedIntent) {
+                        speedIntent=candidate;
                         fastPage.previewSpeedLock(candidate);
-                        if (candidate) performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                        if (candidate != PlaybackGesture.SpeedIntent.KEEP)
+                            performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
                     }
                 } else if (!held) {
                     float slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
@@ -618,10 +615,13 @@ public class FeedView extends FrameLayout {
                 boolean blocked = held || multiTouch;
                 boolean tap = tapCandidate;
                 float dx = e.getX() - downX, dy = e.getY() - downY;
-                if (valid && held && lockSpeedCandidate && !multiTouch) {
-                    sessionSpeedLocked=true;
-                    lockedAtSpeedIndex=VideoPage.speedIndex();
-                    for(VideoPage p: pages) p.setSessionSpeedLocked(true);
+                if (valid && held && !multiTouch && fastPage != null) {
+                    PlaybackGesture.SpeedIntent intent =
+                            PlaybackGesture.speedIntent(dx,dy,Ui.dp(this,64));
+                    sessionSpeedLocked = PlaybackGesture.nextSpeedLock(
+                            sessionSpeedLocked,intent,false);
+                    lockedAtSpeedIndex = sessionSpeedLocked ? VideoPage.speedIndex() : -1;
+                    for (VideoPage p : pages) p.setSessionSpeedLocked(sessionSpeedLocked);
                 }
                 endTouch();
                 if (!valid || blocked) return true;
@@ -739,6 +739,7 @@ public class FeedView extends FrameLayout {
             reportWatchAsync(old, Math.max(pos, oldPage.hasRenderedFrame() ? 1000L : 300L), finished);
         }
         oldPage.animate().withEndAction(null).cancel();
+        oldPage.setActiveChromePage(false);
         oldPage.hideChromeImmediately(false);
         oldPage.hideInfoPreviewImmediately();
 
@@ -754,6 +755,8 @@ public class FeedView extends FrameLayout {
             }
             if (seamlessOk) {
                 index = target;
+                oldPage.setActiveChromePage(true);
+                oldPage.showInfoPreview();
                 slotIndex[oldSlot] = target;
                 lastAppliedQuality = App.get().store().quality();
                 App.get().store().markFeedSeen(targetAweme.id);
@@ -789,6 +792,7 @@ public class FeedView extends FrameLayout {
         }
         index = target;
         curSlot = newSlot;
+        targetPage.setActiveChromePage(true);
         lastAppliedQuality = App.get().store().quality();
         Aweme nowCur = current();
         if (nowCur != null) {
@@ -962,6 +966,7 @@ public class FeedView extends FrameLayout {
         }
 
         oldPage.animate().withEndAction(null).cancel();
+        oldPage.setActiveChromePage(false);
         oldPage.hideChromeImmediately(false);
         oldPage.hideInfoPreviewImmediately();
         oldPage.pauseSilently();
@@ -985,6 +990,7 @@ public class FeedView extends FrameLayout {
         slotIndex[oldSlot] = -1;
         index = 0;
         curSlot = newSlot;
+        targetPage.setActiveChromePage(true);
         playbackEnabled = true;
         lastAppliedQuality = App.get().store().quality();
 
@@ -1103,6 +1109,7 @@ public class FeedView extends FrameLayout {
         waitingForNext = -1;
         for (VideoPage page : pages) {
             page.animate().withEndAction(null).cancel();
+            page.setActiveChromePage(false);
             page.releasePlayer();
             page.setVisibility(GONE);
         }
@@ -1141,6 +1148,7 @@ public class FeedView extends FrameLayout {
         curSlot = 0;
         slotIndex[0] = i;
         slotIndex[1] = -1;
+        pages[1].setActiveChromePage(false);
         pages[1].releasePlayer();
         pages[1].setVisibility(GONE);
         pages[1].setTranslationY(0);
@@ -1157,6 +1165,7 @@ public class FeedView extends FrameLayout {
             App.get().store().markFeedSeen(shown.id);
             App.get().api().rememberRecentGid(shown.id);
         }
+        pages[0].setActiveChromePage(true);
         pages[0].setAweme(shown, playbackEnabled);
         preloadUpcomingCovers(i);
         if (host != null) host.onItemChanged(current());
@@ -1397,12 +1406,16 @@ public class FeedView extends FrameLayout {
         if (a == null || overlayOpen()) return;
         cancelPendingControls();
         menuAweme = a;
+        android.graphics.Rect anchor = pages[curSlot].toolAnchor();
+        int[] location = new int[2];
+        getLocationInWindow(location);
+        anchor.offset(-location[0],-location[1]);
         pages[curSlot].setOverlayPinned(true);
         pages[curSlot].hideChromeImmediately(false);
         pages[curSlot].setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
 
         menu = new FrameLayout(getContext());
-        menu.setBackgroundColor(0x99000000);
+        menu.setBackgroundColor(0x33000000);
         menu.setClickable(true);
         menu.setOnClickListener(v -> closeMenu(true));
 
@@ -1422,19 +1435,38 @@ public class FeedView extends FrameLayout {
             rootNavigation ? IconView.HOME : IconView.BACK,IconView.COMMENT,IconView.HIDE_CONTROLS,
             IconView.SPEED,IconView.REWIND,IconView.FAST_FORWARD};
         WatchToolPanel panel = new WatchToolPanel(getContext(),entries,icons,this::activateMenu,() -> closeMenu(true));
-        int width = Math.max(1,Math.min(Ui.dp(getContext(),520),getWidth()-Ui.dp(getContext(),24)));
-        int height = Math.max(1,Math.min(Ui.dp(getContext(),540),getHeight()-Ui.dp(getContext(),48)));
-        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(width,height,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-        pp.bottomMargin=Ui.dp(getContext(),12);
+        final int gap = Ui.dp(getContext(),12);
+        final int anchorTop = anchor.top > gap ? anchor.top : getHeight()-Ui.dp(getContext(),112);
+        final int bottom = Math.max(gap,getHeight()-anchorTop+Ui.dp(getContext(),8));
+        int width = Math.max(1,Math.min(Ui.dp(getContext(),260),getWidth()-2*gap));
+        int height = Math.max(1,Math.min(Ui.dp(getContext(),48*entries.length+60),getHeight()-bottom-gap));
+        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(width,height,Gravity.BOTTOM|Gravity.RIGHT);
+        pp.rightMargin=Math.max(gap,getWidth()-anchor.right);
+        pp.bottomMargin=bottom;
         menu.addView(panel,pp);
-        menu.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob) -> {
-            int w=Math.max(1,Math.min(Ui.dp(getContext(),520),r-l-Ui.dp(getContext(),24)));
-            int h=Math.max(1,Math.min(Ui.dp(getContext(),540),b-t-Ui.dp(getContext(),48)));
-            FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams) panel.getLayoutParams();
-            if (lp.width!=w || lp.height!=h) { lp.width=w; lp.height=h; panel.setLayoutParams(lp); }
-        });
+        final VideoPage toolPage = pages[curSlot];
+        panel.setBackdropSource(toolPage,toolPage::getToolBackdropTexture);
         addView(menu,new LayoutParams(-1,-1));
-        Ui.enter(panel,0,24,220);
+        panel.setAlpha(0f);
+        panel.setScaleY(.06f);
+        panel.setScaleX(.86f);
+        panel.setTranslationY(Ui.dp(getContext(),12));
+        panel.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View view,int l,int t,int r,int b,int ol,int ot,int oldRight,int ob) {
+                if (r <= l || b <= t) return;
+                view.removeOnLayoutChangeListener(this);
+                if (panel.getParent() != menu || menu == null) return;
+                panel.setPivotX(panel.getWidth());
+                panel.setPivotY(panel.getHeight());
+                panel.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0)
+                        .setDuration(280).setInterpolator(new android.view.animation.OvershootInterpolator(.7f)).start();
+            }
+        });
+        menu.addOnLayoutChangeListener((view,l,t,r,b,ol,ot,orr,ob) -> {
+            if (orr > ol && ob > ot && (r-l != orr-ol || b-t != ob-ot)) {
+                if (view == menu) closeMenu(true);
+            }
+        });
         seekHudVisibility(false);
     }
 
@@ -1761,7 +1793,7 @@ public class FeedView extends FrameLayout {
             if (pos >= 2000L || page.hasRenderedFrame()) saveWatched(a, pos);
             if (pos >= 2000L) reportWatchAsync(a, pos, waitingForNext == index || reachedEnd(a, page, pos));
         }
-        if (page != null) page.saveAndReleasePlayer();
+        if (page != null) { page.setActiveChromePage(false); page.saveAndReleasePlayer(); }
         int standbySlot = 1 - curSlot;
         pages[standbySlot].setStandby(true);
         pages[standbySlot].setVisibility(GONE);
@@ -1779,6 +1811,7 @@ public class FeedView extends FrameLayout {
     public void play() {
         reconcileSpeedLock();
         playbackEnabled = true;
+        if (current() != null) pages[curSlot].setActiveChromePage(true);
         if (advanceWhenReady()) return;
         if (waitingForNext == index && index >= 0 && App.get().store().autoNext()) {
             if (host != null) host.onNearEnd();

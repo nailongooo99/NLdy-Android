@@ -50,9 +50,7 @@ public class MePage extends ShellPage {
     private final ShellHost host;
     private final FocusScrollView scroll;
     private final LinearLayout col;
-    private final FrameLayout[] tabViews = new FrameLayout[TAB_NAMES.length];
-    private final TextView[] tabLabels = new TextView[TAB_NAMES.length];
-    private final View[] tabLines = new View[TAB_NAMES.length];
+    private ink.pengfei.douyin.ui.compose.CouiChipTabs chipTabs;
     private final List<Aweme> works = new ArrayList<>();
     private final List<Aweme> likes = new ArrayList<>();
     private final List<Aweme> collects = new ArrayList<>();
@@ -91,10 +89,12 @@ public class MePage extends ShellPage {
         col = Ui.column(c);
         col.setClipChildren(false);
         col.setClipToPadding(false);
-        Ui.padding(col, 16, 16, 16, 24);
+        Ui.padding(col, 16, 72, 16, 24);
         scroll.addView(col, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         addView(scroll, new LayoutParams(-1, -1));
+        addView(new ink.pengfei.douyin.ui.compose.ProgressiveTopView(c,"我的",scroll),
+                new LayoutParams(-1,Ui.dp(c,70),android.view.Gravity.TOP));
         buildPage();
     }
 
@@ -132,10 +132,6 @@ public class MePage extends ShellPage {
 
     @Override
     public void focusFirst() {
-        if (tabViews[activeTab] != null && tabViews[activeTab].isShown()) {
-            tabViews[activeTab].requestFocus();
-            return;
-        }
         View first = firstFocusable(col);
         if (first != null) first.requestFocus();
     }
@@ -153,7 +149,7 @@ public class MePage extends ShellPage {
         post(() -> {
             View target = focusKey == null ? null : settingRowMap.get(focusKey);
             if (target != null && target.isShown()) target.requestFocus();
-            else if (tabViews[TAB_ABOUT] != null) tabViews[TAB_ABOUT].requestFocus();
+            else if (chipTabs != null) chipTabs.requestFocus();
         });
     }
 
@@ -273,30 +269,13 @@ public class MePage extends ShellPage {
         col.addView(header, Ui.margin(-1, -2, 0, 0, 0, Ui.dp(c, 22)));
         paintProfile();
 
-        // 2. 分区标签栏（无下划线，保持轻量化风格）
-        LinearLayout tabRow = Ui.row(c);
-        tabRow.setGravity(Gravity.CENTER_VERTICAL);
-        tabRow.setClipChildren(false);
-        tabRow.setBackground(Ui.round(c, Ui.SURFACE_2, 26));
-        Ui.padding(tabRow, 4, 4, 4, 4);
-        for (int i = 0; i < TAB_NAMES.length; i++) {
-            if (!logged && i < 3) {
-                tabViews[i] = null;
-                tabLabels[i] = null;
-                tabLines[i] = null;
-                continue;
-            }
-            FrameLayout tab = buildTab(c, i);
-            tabViews[i] = tab;
-            tabRow.addView(tab, Ui.margin(-2, Ui.dp(c, 36), 0, 0, Ui.dp(c, 10), 0));
-        }
-        
+        // 2. 原版 COUI ChipTabRow；游客只显示可使用的分区。
+        final int firstTab = logged ? 0 : TAB_RECENT;
+        chipTabs = new ink.pengfei.douyin.ui.compose.CouiChipTabs(c,
+                java.util.Arrays.copyOfRange(TAB_NAMES,firstTab,TAB_NAMES.length),
+                firstTab,this::selectTab);
+        col.addView(chipTabs,Ui.lp(-1,-2));
         tabSummary = Ui.text(c, "", 13, Ui.TEXT_3, false);
-        
-        android.widget.HorizontalScrollView tabs = new android.widget.HorizontalScrollView(c);
-        tabs.setHorizontalScrollBarEnabled(false);
-        tabs.addView(tabRow, new android.widget.HorizontalScrollView.LayoutParams(-2, -2));
-        col.addView(tabs, Ui.lp(-1, -2));
         col.addView(tabSummary, Ui.margin(-1, -2, 0, Ui.dp(c, 8), 0, Ui.dp(c, 12)));
 
         if (!logged && activeTab < 3) activeTab = TAB_RECENT;
@@ -311,46 +290,6 @@ public class MePage extends ShellPage {
         refreshRecents();
         renderContent();
     }
-
-    private FrameLayout buildTab(Context c, int index) {
-        FrameLayout tab = new FrameLayout(c);
-        tab.setId(View.generateViewId());
-        tab.setFocusable(true);
-        tab.setClickable(true);
-        tab.setContentDescription(TAB_NAMES[index]);
-        tab.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        if (android.os.Build.VERSION.SDK_INT >= 26) tab.setDefaultFocusHighlightEnabled(false);
-        Ui.padding(tab, 18, 0, 18, 0);
-
-        TextView label = Ui.text(c, TAB_NAMES[index], 15, Ui.TEXT_2, false);
-        label.setSingleLine(true);
-        label.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams lpLabel = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
-        tab.addView(label, lpLabel);
-
-        View underline = new View(c);
-        FrameLayout.LayoutParams lpLine = new FrameLayout.LayoutParams(
-                Ui.dp(c, 22), Ui.dp(c, 3), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        lpLine.bottomMargin = Ui.dp(c, 2);
-        tab.addView(underline, lpLine);
-
-        tabLabels[index] = label;
-        tabLines[index] = underline;
-
-        tab.setOnFocusChangeListener((v, has) -> {
-            if (has && activeTab != index) selectTab(index);
-            else paintTabs();
-        });
-        tab.setOnClickListener(v -> {
-            v.requestFocus();
-            selectTab(index);
-        });
-        final int firstVisible = logged() ? 0 : TAB_RECENT;
-
-        return tab;
-    }
-
 
     private static boolean isDescendantOf(ViewGroup parent, View child) {
         View cur = child;
@@ -372,33 +311,8 @@ public class MePage extends ShellPage {
     }
 
     private void paintTabs() {
-        Context c = getContext();
-        for (int i = 0; i < tabViews.length; i++) {
-            FrameLayout tab = tabViews[i];
-            if (tab == null) continue;
-            boolean focused = tab.hasFocus();
-            boolean active = i == activeTab;
-            tab.setScaleX(1f);
-            tab.setScaleY(1f);
-            if (focused) {
-                tab.setBackground(Ui.pill(c, Ui.FOCUS_FILL));
-                tabLabels[i].setTextColor(Ui.ON_FOCUS);
-                tabLabels[i].setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
-                if (tabLines[i] != null) tabLines[i].setVisibility(View.INVISIBLE);
-            } else {
-                tab.setBackground(active ? Ui.pill(c, Ui.palette().segmentedIndicator) : null);
-                tabLabels[i].setTextColor(active ? Ui.TEXT : Ui.TEXT_2);
-                tabLabels[i].setTypeface(Typeface.defaultFromStyle(
-                        active ? Typeface.BOLD : Typeface.NORMAL));
-                if (tabLines[i] != null) {
-                    tabLines[i].setBackground(Ui.round(c, Ui.ACCENT_TEXT, 2));
-                    tabLines[i].setVisibility(View.INVISIBLE);
-                }
-            }
-            tabLabels[i].setText(TAB_NAMES[i]);
-        }
+        if (chipTabs != null) chipTabs.setSelection(activeTab);
     }
-
 
     private static String versionLabel(Context c) {
         try { return "v" + c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; }
@@ -485,7 +399,7 @@ public class MePage extends ShellPage {
         box.setClipChildren(false);
         box.setClipToPadding(false);
 
-        CardGrid grid = new CardGrid(c);
+        CardGrid grid = new CardGrid(c, ink.pengfei.douyin.util.Store.GridPage.MINE);
         grid.setData(gridEntries(tab, data, 0));
         grid.setOnPick(card -> {
             int pos = (Integer) card.payload;
@@ -593,6 +507,18 @@ public class MePage extends ShellPage {
         }
     }
 
+    private void addGridSetting(LinearLayout list, Activity act, String key, String title,
+                                ink.pengfei.douyin.util.Store.GridPage page) {
+        SettingVal value = () -> App.get().store().gridColumns(page) + " 列";
+        addSettingRow(list,key,title,value,false,row ->
+                AppDialog.choose(act,title,"每行视频卡片数，默认 3 列",
+                        new String[]{"2 列","3 列","4 列","5 列"},
+                        App.get().store().gridColumns(page)-2,row,index -> {
+                            App.get().store().setGridColumns(page,index+2);
+                            refreshSettingsValue(row,value);
+                        }));
+    }
+
     private void renderSettingsAndAbout() {
         final Context c = getContext();
         final Activity act = (Activity) c;
@@ -622,6 +548,12 @@ public class MePage extends ShellPage {
 
         addSectionTitle(list, "关于 NLdy");
         addSettingRow(list, "version", "应用版本", () -> versionLabel(c), false, null);
+
+        addSectionTitle(list, "视频排版");
+        addGridSetting(list,act,"grid_home","主页 / 关注视频列数",ink.pengfei.douyin.util.Store.GridPage.HOME);
+        addGridSetting(list,act,"grid_search","搜索结果视频列数",ink.pengfei.douyin.util.Store.GridPage.SEARCH);
+        addGridSetting(list,act,"grid_mine","我的视频列数",ink.pengfei.douyin.util.Store.GridPage.MINE);
+        addGridSetting(list,act,"grid_profile","作者主页视频列数",ink.pengfei.douyin.util.Store.GridPage.PROFILE);
 
         addSectionTitle(list, "播放与弹幕");
         addSettingRow(list, "quality", "默认清晰度", this::qualityLabel, false, row ->

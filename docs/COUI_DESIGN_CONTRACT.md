@@ -9,12 +9,15 @@
 | LayerBackdrop.kt | 记录 Java 页面背景并由 COUI 渲染；禁用自采样、限频、断开时释放 |
 | Colors.kt, TextStyles.kt | Java/CouiTokens.java 中语义配色、文字角色；Compose 使用 COUITheme/Text |
 | COUIRoundCorner.kt, SquirclePath.kt | 原库 squircle 轮廓，Compose 和 Native Drawable 共享 |
+| ChipTab.kt | 我的页直接采用原版 ChipTabRow，使用 COUI 触摸、选中及材质回退 |
+| TextureEffect.kt / ProgressiveBlur.kt | 关注、搜索、我的页顶栏使用原版 progressiveTextureBlur（Top） |
+| MaterialBlur.kt / ViewBlur.kt | 工具面板使用原版 popup 暗色预设；播放胶囊使用 frameworkBottomBar 暗色预设 |
 | IconButton.kt, ProgressIndicator.kt | Compose 播放动作键使用原库; Native 加载环遵循 COUILoadingView |
 
 ## 兼容及性能
 - 同一项目的 full（minSdk 33）和 compat（minSdk 23）变体保持 targetSdk 34、包名、版本、数据、账号、播放器及网络业务。
-- Full 版含原库 coui-blur（API 33+），着色器存在时启用真实 COUI 底栏材质。Compat 版不编译或打包 coui-blur，使用 COUI 无背景模糊回退并停止底栏采样；不强行降低库 minSdk。
-- Java 页面只截取底栏对应的本应用区域，分辨率最多 540×150；低内存设备 360×100；直播 170/300ms 限频。捕获失败切换到实色，不保留上一页面画面。
+- Full 版含原库 coui-blur（API 33+），着色器和可用背景存在时启用真实 COUI 底栏、播放胶囊、工具弹窗和渐进顶栏材质。Compat 版不编译或打包 coui-blur，使用 COUI 无背景模糊回退并停止底栏采样；不强行降低库 minSdk。
+- Java 页面只截取底栏、顶栏或工具弹窗对应的本应用区域，分辨率最多 540×150；低内存设备进一步降低分辨率；捕获限频。播放胶囊复用 2 秒限频的视频颜色取样，full 为 96×96，compat 为 16×16，不额外启动视频解码器。捕获失败切换到实色，不保留上一页面画面。
 - 旧 View 控件为 COUI 语义适配，不是全部上游 Compose 控件。没有真机验证，不能称为逐像素复刻。
 - 系统键盘、系统分享、权限弹窗由 Android 控制，无法强制统一各品牌样式。
 

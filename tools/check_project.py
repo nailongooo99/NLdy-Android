@@ -56,7 +56,8 @@ assert 'segmentedIndicator' in palette_fields
 for f in java+kotlin:
     for field in re.findall(r'(?:\bUi\s*\.\s*palette\s*\(\s*\)|\bCouiTokens\s*\.\s*(?:LIGHT|DARK))\s*\.\s*(\w+)', f.read_text()):
         assert field in palette_fields, f'{f.relative_to(root)}: unknown CouiTokens.Palette field {field}'
-assert 'Ui.palette().segmentedIndicator' in (root/'src/ink/pengfei/douyin/ui/page/MePage.java').read_text()
+assert 'CouiChipTabs' in (root/'src/ink/pengfei/douyin/ui/page/MePage.java').read_text()
+assert 'ChipTabRow(' in (root/'kotlin/ink/pengfei/douyin/ui/compose/CouiChipTabs.kt').read_text()
 
 for module in ('coui-ui','coui-blur','coui-icons','coui-preference'):
     assert f'io.github.suqi8.coui.kmp:{module}:2.3.0' in gradle
@@ -112,3 +113,18 @@ assert 'gh release upload "$GITHUB_REF_NAME" "$APK" "$COMPAT"' in workflow
 assert 'gh release create "$GITHUB_REF_NAME" "$APK" "$COMPAT"' in workflow
 assert 'coui-2.3.0.zip文件中的样式为准' in (root/'README.md').read_text()
 print('PASS: COUI 2.3.0 dependencies, upstream floating navigation/blur/shape, capture lifecycle and CI wiring.')
+
+# 2.0.7: current-page chrome ownership, two-way speed gesture, per-page video grids.
+feed=(root/'src/ink/pengfei/douyin/ui/FeedView.java').read_text()
+video=(root/'src/ink/pengfei/douyin/ui/VideoPage.java').read_text()
+assert 'setActiveChromePage(false)' in feed and 'setActiveChromePage(true)' in feed
+assert 'PlaybackGesture.showPrimaryChrome' in video and 'PlaybackGesture.nextSpeedLock' in feed
+assert 'toolAnchor()' in feed and 'setPivotY(panel.getHeight())' in feed
+assert 'progressiveTextureBlur(' in full and 'ProgressiveBlur.Top' in full
+assert 'MaterialBlurDefaults.popup(isDark=true)' in full and 'ViewBlurDefaults.frameworkBottomBar(true)' in full
+for name in ['FollowPage','SearchPage','MePage']:
+    assert 'ProgressiveTopView' in (root/f'src/ink/pengfei/douyin/ui/page/{name}.java').read_text()
+assert 'test_grid_layout.sh' in workflow
+assert 'versionCode = (System.getenv(\'NLDY_VERSION_CODE\') ?: \'2007\')' in gradle
+assert "NLDY_VERSION_NAME:-2.0.7" in build
+print('PASS: NLdy 2.0.7 ownership, gesture, COUI materials, responsive grid and version wiring.')

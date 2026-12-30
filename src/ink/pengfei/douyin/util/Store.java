@@ -216,6 +216,22 @@ public final class Store {
         }
     }
 
+    public enum GridPage { HOME, SEARCH, MINE, PROFILE }
+    public static final int DEFAULT_GRID_COLUMNS = ink.pengfei.douyin.ui.widget.GridLayoutPolicy.DEFAULT;
+    public static String gridKey(GridPage page) { return "video_grid_columns_" + page.name().toLowerCase(java.util.Locale.ROOT); }
+    public int gridColumns(GridPage page) {
+        return ink.pengfei.douyin.ui.widget.GridLayoutPolicy.normalize(prefs.getInt(gridKey(page), DEFAULT_GRID_COLUMNS));
+    }
+    public void setGridColumns(GridPage page, int columns) {
+        prefs.edit().putInt(gridKey(page), ink.pengfei.douyin.ui.widget.GridLayoutPolicy.normalize(columns)).apply();
+    }
+    public void registerGridListener(SharedPreferences.OnSharedPreferenceChangeListener listener) {
+        prefs.registerOnSharedPreferenceChangeListener(listener);
+    }
+    public void unregisterGridListener(SharedPreferences.OnSharedPreferenceChangeListener listener) {
+        prefs.unregisterOnSharedPreferenceChangeListener(listener);
+    }
+
     public String quality() {
         return prefs.getString("quality", "auto");
     }

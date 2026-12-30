@@ -35,6 +35,20 @@ public class PlaybackGestureTest {
         check(PlaybackGesture.seekPosition(500, 1000, 0) == 0, "unknown duration");
         check(PlaybackGesture.seekPosition(500, 1000, 1) == 0, "very short video");
         check(PlaybackGesture.seekPosition(250, 1000, 86400000L) == 21600000L, "long duration");
+        for (boolean locked : new boolean[]{false,true}) {
+            check(PlaybackGesture.nextSpeedLock(locked,PlaybackGesture.speedIntent(5,-80,64),false),"up locks");
+            check(!PlaybackGesture.nextSpeedLock(locked,PlaybackGesture.speedIntent(5,80,64),false),"down unlocks");
+            check(PlaybackGesture.nextSpeedLock(locked,PlaybackGesture.speedIntent(100,-80,64),false)==locked,"horizontal keeps");
+            check(PlaybackGesture.nextSpeedLock(locked,PlaybackGesture.speedIntent(0,-64,64),false)==locked,"threshold keeps");
+            check(PlaybackGesture.nextSpeedLock(locked,PlaybackGesture.speedIntent(0,80,64),true)==locked,"cancel keeps");
+            check(PlaybackGesture.nextSpeedLock(locked,PlaybackGesture.speedIntent(Float.NaN,80,64),false)==locked,"invalid keeps");
+        }
+        check(PlaybackGesture.showPrimaryChrome(true,true,false,false,false),"current item always visible");
+        check(!PlaybackGesture.showPrimaryChrome(false,true,false,false,false),"inactive slot");
+        check(!PlaybackGesture.showPrimaryChrome(true,false,false,false,false),"empty item");
+        check(!PlaybackGesture.showPrimaryChrome(true,true,true,false,false),"standby");
+        check(!PlaybackGesture.showPrimaryChrome(true,true,false,true,false),"released");
+        check(!PlaybackGesture.showPrimaryChrome(true,true,false,false,true),"overlay");
         System.out.println("PASS: " + checks + " playback gesture and seek checks.");
     }
 }

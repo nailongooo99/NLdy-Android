@@ -45,3 +45,12 @@
 - CI：`sh build.sh` 会执行 testFullReleaseUnitTest、testCompatReleaseUnitTest、assembleFullRelease、assembleCompatRelease，并分别检查 APK 的 minSdk、mapping、签名与对齐。
 - 真机矩阵与视觉验收见 [COUI_DESIGN_CONTRACT.md](COUI_DESIGN_CONTRACT.md)。
 - 当前环境未完成 Android/Kotlin 与 R8 构建或真机测试。
+
+## 2.0.7 补充验收（真机必做）
+
+- [ ] 推荐页连续播放、自动切集、手动快速划动、前后台恢复、播放失败重试、打开/关闭工具与详情，检查底部控制不会无故隐藏。
+- [ ] 从右下角打开工具，确认从按钮上方弹出并保留全部 14 项；小屏、分屏、系统字号放大时能滚动到底；点外部和返回键收起。
+- [ ] 设置默认倍速 0.75× 或 1.5×，左右分别长按上滑松手锁 2×，再次长按下滑松手恢复；普通松手、横向移动、ACTION_CANCEL、多指干扰不误锁/解锁。
+- [ ] 四项列数默认 3；分别切换 2/4/5 列，检查搜索、关注、我的历史/点赞/收藏/作品及作者主页，返回和重启后持久化；窄窗口不溢出。
+- [ ] Android 13+ full：核验原版 COUI ChipTabRow、渐进模糊顶栏、悬浮底栏、工具和播放胶囊材质；硬件取样失败时回退。Android 6–12 compat：检查实色/渐变回退及无 shader 崩溃。
+- [ ] 通过 GitHub Actions 的 fullRelease/compatRelease 编译、JUnit、R8、资源收缩、签名及安装包验证；然后在不同品牌系统实机播放验证。

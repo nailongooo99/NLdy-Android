@@ -67,10 +67,12 @@ public class SearchPage extends ShellPage {
         col = Ui.column(c);
         col.setClipChildren(false);
         col.setClipToPadding(false);
-        Ui.padding(col, 16, 16, 16, 24);
+        Ui.padding(col, 16, 72, 16, 24);
         scroll.addView(col, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         addView(scroll, new LayoutParams(-1, -1));
+        addView(new ink.pengfei.douyin.ui.compose.ProgressiveTopView(c,"搜索",scroll),
+                new LayoutParams(-1,Ui.dp(c,70),android.view.Gravity.TOP));
 
         buildUi(c);
     }
@@ -80,8 +82,6 @@ public class SearchPage extends ShellPage {
     }
 
     private void buildUi(Context c) {
-        TextView heading = Ui.bold(c, "搜索", 34, Ui.TEXT);
-        col.addView(heading, Ui.margin(-1, -2, 0, 0, 0, Ui.dp(c, 16)));
         // 顶部搜索输入行
         LinearLayout bar = Ui.row(c);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -146,7 +146,7 @@ public class SearchPage extends ShellPage {
         col.addView(statusRow, Ui.margin(-1, -2, 0, Ui.dp(c, 12), 0, Ui.dp(c, 12)));
 
         // 视频结果网格
-        grid = new CardGrid(c);
+        grid = new CardGrid(c, ink.pengfei.douyin.util.Store.GridPage.SEARCH);
         grid.setOnPick(card -> {
             if (!(card.payload instanceof Integer)) return;
             int idx = (Integer) card.payload;

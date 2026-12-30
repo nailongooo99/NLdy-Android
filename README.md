@@ -8,13 +8,21 @@ NLdy 是基于 Kotlin / Jetpack Compose 与 AndroidX Media3（保留既有 Java 
 
 请严格按照我的要求进行生成/修复，软件的所有ui等设计风格/语言都必须参考我给你上传的coui-2.3.0.zip文件中的样式为准，禁止使用其他设计语言！启用经过 R8 Full 优化的 Release 发布版本！如有疑问请先提出，如无疑问，请将优化后的最终完整项目文件zip打包发我，其他地方别动，禁止修改其他任何代码！注意细节部分处理。所写代码注并且我要提交git，请给我一句话概括git提交时的描述。注意必须要满足先前所有对话的逻辑要求。自己先测试一下代码是否正确运行，有没有逻辑漏洞等问题。注意适配所有品牌不同设备系统限制等。我是一个小白，请完整、详细的帮助我完成开发！
 
+## 2.0.7 优化说明
+
+- 推荐与独立播放页的底部常驻控制独立于临时提示状态：切集、预热、暂停/恢复、控件超时、面板关闭分别处理；清屏仍保留精简控制。
+- 工具条按 Awe 1.1.2 的 `ToolStrip` / `WatchTools` 上展交互重新组织，保留既有 14 个操作；只参考交互，不复制其 SwiftUI 代码或视觉风格。
+- 左右长按固定 2×，上滑锁定，下滑解锁；无方向松手保留既有锁定，未锁定时恢复设置速度。取消与多指事件不提交锁定。
+- 「我的」分区使用 COUI 原版 `ChipTabRow`；关注、搜索、我的采用固定标题渐进模糊顶栏；播放胶囊和工具面板接入 COUI 原版底栏和弹窗材质预设。
+- 新增网格宽度、持久化列数以及手势/控件显示的 JVM 回归测试。测试边界详见 [2.0.7 验证记录](docs/RELEASE_2.0.7.md)。
+
 ## UI 重构（COUI 2.3.0）
 
 本次以用户上传的 COUI 2.3.0 源码为唯一视觉规范，直接集成上游 Apache-2.0 库（COUI UI、icons、preference；完整材质版额外集成 blur）。五项悬浮导航采用真实 `FloatingNavigationBar` / `FloatingNavigationBarItem`，使用原版 56dp 胶囊、图标、触摸动效、边缘光影与材质混合；不再使用 Glasmio 自绘选中透镜。保持推荐视频播放时隐藏底栏及原有频道切换逻辑。
 
 Java 页面沿用原有业务视图与回调，统一通过 `CouiTokens.java`、`Ui.java`、COUI squircle 原库轮廓和原生材质适配器使用 COUI 深浅色、字号、控件几何。播放 Compose 控件接入 COUI Theme、Text、IconButton。视频画面、原品牌、登录、网络、账户及 Media3 内核不变。旧 View 的按钮、输入、弹窗等不是全部原库 Compose 控件，不能承诺整应用逐像素一致或全部材质无降级。
 
-完整材质版在 API 33 以上使用 COUI 的 `layerBackdrop` 与 `couiViewBlur` 实现原库底栏材质；硬件画面不可捕获时使用 COUI 的实色回退。兼容版不打包仅支持 API 33+ 的 blur AAR，使用同一原库悬浮栏及其无背景模糊回退，不启动背景采样。页面取样限频且只在可见时进行，旧设备兼容保留。详见 [COUI 设计与验证说明](docs/COUI_DESIGN_CONTRACT.md)。
+完整材质版在 API 33 以上使用 COUI 的 `layerBackdrop` 与 `couiViewBlur` 实现原库底栏及播放胶囊材质，使用 `progressiveTextureBlur` 实现浏览页顶栏渐进模糊、`couiMaterialBlur` 实现工具面板材质；硬件画面不可捕获时使用 COUI 的实色回退。兼容版不打包仅支持 API 33+ 的 blur AAR，使用同一原库悬浮栏及其无背景模糊回退，不启动背景采样。页面取样限频且只在可见时进行，旧设备兼容保留。详见 [COUI 设计与验证说明](docs/COUI_DESIGN_CONTRACT.md)。
 
 ## 手机端使用
 
@@ -22,13 +30,14 @@ Java 页面沿用原有业务视图与回调，统一通过 `CouiTokens.java`、
 - 非推荐播放页面底部提供直播、关注、推荐、搜索、我的五项导航；推荐播放时自动收起应用导航，点击「工具 → 切换频道」可直接切换，独立视频页工具可返回上一页。
 - 推荐流及从历史、搜索、收藏、作者主页进入的视频使用相同播放控件：底部作者、时间、点赞组合胶囊，右侧仅保留工具与详情入口。
 - 上下滑动切换视频，单击空白画面暂停/继续（单击等待系统双击超时），双击视频点赞。
-- 播放中长按左右四分之一区域临时 2×，松手恢复原速度；长按后向上滑并松手锁定当前播放流的 2×，通过倍速选择解除锁定；暂停时长按不强制起播。
+- 播放中长按左右四分之一区域临时 2×，松手恢复原速度；长按后向上滑并松手锁定当前播放流的 2×，再次长按任意一侧向下滑并松手解除锁定（恢复设置中的倍速），也可通过倍速选择解除锁定；暂停时长按不强制起播。
 - 横向拖动底部胶囊按相对位置定位（按下不跳转），显示目标时间，松手才提交；取消、多指干扰不跳转，保留原播放/暂停状态。未就绪、无时长或不可定位的媒体不跳转。
 - 点击胶囊作者文字或详情按钮，或在胶囊内明显向上滑打开作品详情和评论；详情打开时调整视频可视区域并保持当前视频，不自动切换下一条。关闭后恢复原区域。窄屏采用底部面板，宽窗口采用侧面板。
 - 双指张开进入清屏，保留紧凑退出、时间、暂停及倍速控制；双指缩合或系统返回恢复，清屏状态在同一流切集时保留。
-- 工具菜单包含播放设置、画面旋转、从头播放、点赞、收藏、作者、关注、分享、频道/返回、详情、清屏、倍速、快进与快退。作者头像可直接打开个人主页。
+- 工具菜单从右下角「工具」按钮向上弹出，点击外部或关闭按钮收起，列表可滚动。菜单包含播放设置、画面旋转、从头播放、点赞、收藏、作者、关注、分享、频道/返回、详情、清屏、倍速、快进与快退。作者头像可直接打开个人主页。
 - 视频状态栏透明，保留时间、电量和系统手势；导航栏随视频取色，无法取样时回退封面/黑色。没有新增系统权限。
 - 直播上下滑动切换房间，点画面显示暂停、关注、指定房间及设置等触控入口；失败时可点击重试。
+- 我的 → 设置 → 视频排版可分别设置主页/关注、搜索结果、我的视频及作者主页的每行 2–5 列，默认全部 3 列。极窄窗口会安全降列。推荐沉浸式单视频播放不改成网格。
 - 搜索页支持手机键盘输入和历史关键词横向滑动；我的页面支持账号管理、历史、收藏和原播放设置。
 - 长按已保存的账号卡片可以移除账号；分享视频调用 Android 系统分享面板。
 - 使用 Android 系统返回键/返回手势返回上一级，不依赖遥控器。
@@ -37,11 +46,11 @@ Java 页面沿用原有业务视图与回调，统一通过 `CouiTokens.java`、
 ## 环境与兼容性
 
 - 同一项目、同一签名、包名与版本，构建两个 R8 Full Release APK；compileSdk 37.0、targetSdk 34 保持不变。
-  - **`NLdy-2.0.6.apk`**：完整材质版（Android 13 / API 33 及以上）。
-  - **`NLdy-2.0.6-compat.apk`**：兼容版（Android 6.0 / API 23 及以上），不含 COUI blur AAR。Android 6–12 请下载此版本；新设备优先完整材质版。
+  - **`NLdy-2.0.7.apk`**：完整材质版（Android 13 / API 33 及以上）。
+  - **`NLdy-2.0.7-compat.apk`**：兼容版（Android 6.0 / API 23 及以上），不含 COUI blur AAR。Android 6–12 请下载此版本；新设备优先完整材质版。
 - Java/Kotlin 源码、COUI 2.3.0（Compose 1.11.1、Kotlin 2.4.10），构建工具与上传参考项目对齐：JDK 21、Gradle 9.6.1、AGP 9.3.1、Android Build Tools 37.0.0。
 - 使用原生屏幕密度与系统字体比例、状态栏及导航栏，不再强制横屏或修改设备密度。支持常规全面屏和系统软键盘。
-- 保留原应用 ID `ink.pengfei.douyin`、本地配置及账号数据存储结构。原版本号 `2.0.6` / versionCode 2006 保持不变。若发布新版本请同步更新 `build.gradle` 与 `build.sh` 的默认版本值、或设置对应环境变量。
+- 保留原应用 ID `ink.pengfei.douyin`、本地配置及账号数据存储结构。本次升级至 `2.0.7` / versionCode 2007。若发布新版本请同步更新 `build.gradle` 与 `build.sh` 的默认版本值、或设置对应环境变量。
 - 只有使用相同应用 ID、相同签名密钥且版本号允许时才能覆盖安装并保留原数据。不同签名无法直接替换。
 - 不承诺不同系统品牌、设备解码器、第三方网络接口和所有权限限制在未经真机验证时完全一致。
 
@@ -52,7 +61,7 @@ Java 页面沿用原有业务视图与回调，统一通过 `CouiTokens.java`、
 ### 先在 Actions 测试构建（推荐）
 
 1. 在 GitHub 仓库的 **Actions** 页面选择 **NLdy Release**。
-2. 点击 **Run workflow**。工作流会安装 JDK、SDK、Gradle，执行静态检查、既有播放与材质 JVM 回归测试、底栏采样策略 JVM 回归测试、Kotlin 手势策略 JUnit 测试并分别构建两个 Release APK。
+2. 点击 **Run workflow**。工作流会安装 JDK、SDK、Gradle，执行静态检查、既有播放与材质 JVM 回归测试、底栏采样策略及网格布局 JVM 回归测试、Kotlin 手势策略 JUnit 测试并分别构建两个 Release APK。
 3. 构建成功后，在该次运行页面的 Artifacts 下载 `NLdy-release-apk`；内含完整材质版和兼容版 APK，同时可下载两份用于排查混淆崩溃的 `NLdy-release-mapping`。
 4. 无发布签名时，手动测试构建使用 Android 调试签名（仍然是非 debug、已开启 R8 Full 的 Release 构建），只供测试，不应拿去正式发行。每次使用临时密钥可能导致无法覆盖安装。
 
@@ -84,11 +93,11 @@ base64 < nldy-release.jks | tr -d '\n'
 请勿提交 JKS、原始密码或 Base64 到仓库。先确认分支代码已提交并推送，再创建与版本号一致且尚未使用的标签：
 
 ```sh
-git tag v2.0.6
-git push origin v2.0.6
+git tag v2.0.7
+git push origin v2.0.7
 ```
 
-标签触发工作流，构建成功、签名校验通过且标签版本匹配后，自动将 `NLdy-2.0.6.apk` 和 `NLdy-2.0.6-compat.apk` 一并上传至 GitHub Release。正式发行缺少签名 Secrets 时会直接失败，不会用临时测试密钥发布。
+标签触发工作流，构建成功、签名校验通过且标签版本匹配后，自动将 `NLdy-2.0.7.apk` 和 `NLdy-2.0.7-compat.apk` 一并上传至 GitHub Release。正式发行缺少签名 Secrets 时会直接失败，不会用临时测试密钥发布。
 
 ## 本地构建（可选）
 
@@ -113,7 +122,7 @@ sh build.sh
 
 AGP 9 默认仅生成已测试构建类型（通常为 debug）的单元测试组件。本项目在 `gradle.properties` 中显式设置 `android.onlyEnableUnitTestForTheTestedBuildType=false`，保留真正的 `testFullReleaseUnitTest` 与 `testCompatReleaseUnitTest` 任务；任一失败时禁止发行，不改用空任务或跳过测试。
 
-产物：`build/distributions/NLdy-2.0.6.apk`（完整材质）及 `build/distributions/NLdy-2.0.6-compat.apk`（兼容）。R8 映射分别保存在 `build/outputs/mapping/fullRelease/mapping.txt` 和 `build/outputs/mapping/compatRelease/mapping.txt`。构建脚本核验每个 APK 的实际 minSdk、应用包名、签名和对齐。
+产物：`build/distributions/NLdy-2.0.7.apk`（完整材质）及 `build/distributions/NLdy-2.0.7-compat.apk`（兼容）。R8 映射分别保存在 `build/outputs/mapping/fullRelease/mapping.txt` 和 `build/outputs/mapping/compatRelease/mapping.txt`。构建脚本核验每个 APK 的实际 minSdk、应用包名、签名和对齐。
 
 正式签名的本地构建请先设置环境变量 `NLDY_KEYSTORE`（JKS 完整路径）、`NLDY_STORE_PASSWORD`、`NLDY_KEY_ALIAS`、`NLDY_KEY_PASSWORD` 和 `NLDY_REQUIRE_RELEASE_SIGNING=true`，然后执行同一个脚本。所有环境变量只能在可信环境中设置。
 
