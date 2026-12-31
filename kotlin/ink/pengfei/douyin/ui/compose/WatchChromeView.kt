@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import ink.pengfei.douyin.ui.GlassMaterial
 import ink.pengfei.douyin.ui.IconView
 import ink.pengfei.douyin.ui.Ui
 import ink.pengfei.douyin.ui.CouiTokens
@@ -65,12 +64,10 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
     private var barFrame by mutableStateOf<ImageBitmap?>(null)
     private var toolsFrame by mutableStateOf<ImageBitmap?>(null)
     private var currentProgress = 0
-    private val barGlass: GlassMaterial = Ui.glass(context, 100f, true, false)
-    private val toolsGlass: GlassMaterial = Ui.glass(context, 26f, true, false)
     private val bar = ScrubFrame(context)
     private val tools = FrameLayout(context)
     private val hint = android.widget.TextView(context).apply {
-        textSize = 14f
+        Ui.applyTextPreset(this,14f,false)
         setTextColor(android.graphics.Color.WHITE)
         gravity = Gravity.CENTER
         background = Ui.glass(context, 100f, true, false)
@@ -84,8 +81,7 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
         clipToPadding = false
         isClickable = false
         isFocusable = false
-        bar.background = barGlass
-        tools.background = toolsGlass
+        // The flavor material host paints either the actual shader or COUI solid fallback.
         val barComposition = ComposeView(context).apply {
             id = View.generateViewId()
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
@@ -132,7 +128,6 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
     fun clearTransient() { showTransient("") }
     fun cancelPlaybackGesture() { bar.cancelGesture(); clearTransient() }
     fun resetSample() {
-        barGlass.resetSample(); toolsGlass.resetSample()
         barFrame=null; toolsFrame=null
     }
     fun materialSampleSize(): Int = if (COUI_BLUR_INCLUDED) 96 else 16
@@ -149,12 +144,9 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
             else crop.asImageBitmap()
         } catch (_: RuntimeException) { null }
     }
+    @Suppress("UNUSED_PARAMETER")
     fun setBackdrop(frame: Bitmap, bottomTint: Int, railTint: Int) {
         if (!enabledChrome || visibility != VISIBLE) return
-        barGlass.setBackdrop(bottomTint, railTint)
-        toolsGlass.setBackdrop(railTint, bottomTint)
-        barGlass.setFrameSample(frame, .04f, .78f, .82f, .99f)
-        if (!clean) toolsGlass.setFrameSample(frame, .82f, .65f, .99f, .99f)
         if (COUI_BLUR_INCLUDED) {
             // Sample the actual control rectangles rather than the whole video.
             fun sample(view: View): ImageBitmap? {
@@ -167,9 +159,10 @@ class WatchChromeView(context: Context, private val actions: Actions) : FrameLay
         }
     }
     fun setPresentation(show: Boolean, clear: Boolean) {
-        if (!show) { cancelPlaybackGesture(); barFrame=null; toolsFrame=null }
+        if (!show) { cancelPlaybackGesture(); resetSample() }
         enabledChrome = show
         val changed = clean != clear
+        if (changed) resetSample()
         clean = clear
         tools.visibility = if (show && !clear) VISIBLE else GONE
         visibility = if (show) VISIBLE else GONE

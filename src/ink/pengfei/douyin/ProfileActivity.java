@@ -50,6 +50,7 @@ public class ProfileActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Theme.prepareTheme(this);
         super.onCreate(savedInstanceState);
         if (!App.get().api().loggedIn()) {
             startActivity(new Intent(this, LoginActivity.class));
@@ -188,7 +189,7 @@ public class ProfileActivity extends Activity {
 
         LinearLayout header = Ui.column(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setBackground(Ui.roundStroke(this, Ui.SURFACE, 26, Ui.SEPARATOR, 1));
+        header.setBackground(Ui.card(this,false));
         Ui.padding(header, 12, 16, 12, 16);
         String nick = p != null && p.nickname != null && !p.nickname.isEmpty()
                 ? p.nickname : (fallbackName == null || fallbackName.isEmpty() ? "抖音作者" : fallbackName);

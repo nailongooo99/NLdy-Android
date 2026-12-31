@@ -45,7 +45,7 @@ public class PosterCard extends LinearLayout {
         frame.addView(cover, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        missing = Ui.text(c, "暂无封面", 12, Ui.TEXT_4, false);
+        missing = Ui.text(c, "暂无封面", 12, Ui.TEXT_2, false);
         missing.setGravity(Gravity.CENTER);
         frame.addView(missing, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

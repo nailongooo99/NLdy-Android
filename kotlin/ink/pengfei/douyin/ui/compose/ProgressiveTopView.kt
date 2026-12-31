@@ -54,9 +54,8 @@ class ProgressiveTopView(context: Context, private val label: String, source: Vi
                         ) {
                             Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal=16.dp),
                                 contentAlignment=Alignment.CenterStart) {
-                                Text(label,style=androidx.compose.ui.text.TextStyle(
-                                    color=Color(Ui.TEXT),fontSize=28.sp,
-                                    fontWeight=androidx.compose.ui.text.font.FontWeight.SemiBold))
+                                Text(label,style=COUITheme.textStyles.headlineL.copy(color=Color(Ui.TEXT)),
+                                    maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
                         }
                     }

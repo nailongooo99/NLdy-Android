@@ -75,6 +75,7 @@ public class MainActivity extends androidx.activity.ComponentActivity implements
     private final Handler handler = new Handler(Looper.getMainLooper());
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Theme.prepareTheme(this);
         super.onCreate(savedInstanceState);
         App.get().accounts().syncCurrentSessionToVault();
         if (savedInstanceState == null

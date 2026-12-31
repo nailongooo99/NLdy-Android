@@ -52,10 +52,14 @@ class WatchDetailHeader(context: Context, private val action: Action) : FrameLay
                     GlassText(state.name.ifBlank { "作品作者" },17,bold=true)
                     if(state.metadata.isNotBlank()) GlassText(state.metadata,12,Color(Ui.VIDEO_MUTED),lines=2)
                 }
-                Box(Modifier.heightIn(min=48.dp).clip(GlassShape(CouiTokens.REGULAR_RADIUS.dp)).background(Color(Ui.VIDEO_FILL))
-                    .clickable(role=Role.Button,onClick={action.run(1)}).padding(horizontal=12.dp),contentAlignment=Alignment.Center) {
-                    GlassText(if(state.followed) "已关注" else "关注",13,bold=true)
-                }
+                io.github.suqi8.coui.kmp.basic.TextButton(
+                    text=if(state.followed) "已关注" else "关注",
+                    onClick={action.run(1)},
+                    minWidth=52.dp,minHeight=44.dp,
+                    colors=if(state.followed) io.github.suqi8.coui.kmp.basic.ButtonDefaults.textButtonColors()
+                        else io.github.suqi8.coui.kmp.basic.ButtonDefaults.textButtonColorsPrimary(),
+                    textStyle=io.github.suqi8.coui.kmp.theme.COUITheme.textStyles.buttonM
+                )
             }
             if(state.desc.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))

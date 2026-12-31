@@ -3,16 +3,17 @@ package ink.pengfei.douyin.ui
 import android.content.Context
 import android.graphics.*
 import android.graphics.drawable.Drawable
+import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Kotlin material layer used by the entire app, including legacy Java pages.
- * COUI semantic geometry and layered light guide the rendering; this is
- * NLdy's bounded, sampled Android renderer, not a copy of the Compose optical engine.
+ * Native surface fallback for controls without a COUI backdrop provider.
+ * Never fabricate a glass rim, gradient or screenshot. Full COUI shader composition
+ * is owned by the flavor-specific material hosts; compat keeps the source's solid role.
  */
-class GlassMaterial(context: Context, radiusDp: Float, private val dark: Boolean,
-                    private val prominent: Boolean, private val video: Boolean) : Drawable() {
+class GlassMaterial(context: Context, radiusDp: Float, dark: Boolean,
+                    private val prominent: Boolean, video: Boolean) : Drawable() {
     companion object {
         const val COMPACT_RADIUS=CouiTokens.COMPACT_RADIUS
         const val REGULAR_RADIUS=CouiTokens.REGULAR_RADIUS
@@ -21,111 +22,54 @@ class GlassMaterial(context: Context, radiusDp: Float, private val dark: Boolean
         const val NAV_HEIGHT=CouiTokens.NAV_HEIGHT
         const val PAGE_INSET=CouiTokens.PAGE_INSET
     }
-    private val radius=Ui.dp(context,CouiTokens.corner(radiusDp)).toFloat()
-    private val palette=CouiTokens.palette(dark)
-    private val isLarge=radiusDp>=CouiTokens.SHEET_RADIUS && radiusDp<99f
-    private val edge=maxOf(1f,context.resources.displayMetrics.density*.65f)
+    private val radius=CouiTokens.corner(radiusDp)*context.resources.displayMetrics.density
+    private val palette=CouiTokens.palette(dark||video)
+    private val panel=radiusDp==SHEET_RADIUS.toFloat()
+    private val weight=if(panel) COUIRoundCorner.Large.Weight else COUIRoundCorner.UnspecifiedWeight
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
-    private val path=Path()
+    private val shape=Path()
     private val rect=RectF()
-    private var face:Shader?=null
-    private var rim:Shader?=null
-    private var glint:Shader?=null
-    private var topTint=baseColor()
-    private var bottomTint=baseColor()
     private var drawAlpha=255
     private var filter:ColorFilter?=null
-    private var softSample:Bitmap?=null
 
-    private fun baseColor()=CouiTokens.opaque(palette.container)
-    fun setBackdrop(top:Int,bottom:Int) {
-        if(top==topTint && bottom==bottomTint) return
-        topTint=top; bottomTint=bottom
-        rebuild(bounds)
-        invalidateSelf()
-    }
-    fun resetSample() {
-        softSample=null
-        setBackdrop(baseColor(),baseColor())
-        invalidateSelf()
+    override fun onBoundsChange(bounds: Rect) {
+        super.onBoundsChange(bounds)
+        rect.set(bounds)
+        couiContour(shape,rect,radius,weight)
     }
 
-    /** Copy an 8×8 prefiltered, brightness-limited sample, never retain a video frame. */
-    fun setFrameSample(frame:Bitmap?,l:Float,t:Float,r:Float,b:Float) {
-        if(frame==null || frame.isRecycled || !video) return
-        val pixels=IntArray(64)
-        for(y in 0 until 8) for(x in 0 until 8) {
-            val sx=GlassPolicy.pixel(l+(r-l)*(x+.5f)/8f,frame.width)
-            val sy=GlassPolicy.pixel(t+(b-t)*(y+.5f)/8f,frame.height)
-            var cr=0; var cg=0; var cb=0
-            for(dy in -1..1) for(dx in -1..1) {
-                val color=frame.getPixel((sx+dx).coerceIn(0,frame.width-1),(sy+dy).coerceIn(0,frame.height-1))
-                cr+=Color.red(color);cg+=Color.green(color);cb+=Color.blue(color)
-            }
-            pixels[y*8+x]=CouiTokens.attenuate(Color.rgb(cr/9,cg/9,cb/9),dark,isLarge)
-        }
-        softSample=Bitmap.createBitmap(pixels,8,8,Bitmap.Config.ARGB_8888)
-        invalidateSelf()
+    private fun render(canvas:Canvas,color:Int) {
+        paint.color=color
+        paint.alpha=(Color.alpha(color)*drawAlpha/255f).roundToInt()
+        paint.colorFilter=filter
+        canvas.drawPath(shape,paint)
     }
-    private fun mix(a:Int,b:Int,t:Float)=Color.rgb(GlassPolicy.blendChannel(Color.red(a),Color.red(b),t),
-        GlassPolicy.blendChannel(Color.green(a),Color.green(b),t),GlassPolicy.blendChannel(Color.blue(a),Color.blue(b),t))
 
-    override fun onBoundsChange(bounds: Rect) { super.onBoundsChange(bounds); rebuild(bounds) }
-    private fun rebuild(bounds:Rect) {
-        rect.set(bounds.left+edge,bounds.top+edge,bounds.right-edge,bounds.bottom-edge)
-        path.reset()
-        if(rect.width()<=0f || rect.height()<=0f) { face=null;rim=null;glint=null;return }
-        couiContour(path,rect,radius)
-        val l=rect.left; val t=rect.top; val rr=rect.right; val bb=rect.bottom
-        val base=baseColor()
-        // COUI's secondary/default and primary button roles. On native View surfaces
-        // without a backdrop provider, use the documented solid fallback.
-        val secondary = if (dark) 0xFF353535.toInt() else 0xFFEBEBEB.toInt()
-        var top = if (video) mix(CouiTokens.attenuate(topTint, true, isLarge), base, .46f)
-            else if (isLarge) palette.elevatedBackground else secondary
-        var bottom = if (video) mix(CouiTokens.attenuate(bottomTint, true, isLarge), base, .46f) else top
-        if (prominent) {
-            top = palette.accent
-            bottom = palette.accent
-        }
-        face = LinearGradient(l,t,rr,bb,intArrayOf(top,bottom),null,Shader.TileMode.CLAMP)
-        rim = LinearGradient(l,t,rr,bb,intArrayOf(
-            CouiTokens.withAlpha(Color.WHITE,if(dark) 54 else 120),
-            palette.subtleStroke),null,Shader.TileMode.CLAMP)
-        glint = if(video) LinearGradient(l,t,l,bb,
-            intArrayOf(CouiTokens.withAlpha(Color.WHITE,32),Color.TRANSPARENT),null,Shader.TileMode.CLAMP)
-            else null
-    }
     override fun draw(canvas:Canvas) {
-        val f=face?:return
-        paint.colorFilter=filter;paint.style=Paint.Style.FILL
-        val sample=softSample
-        if(sample!=null && !sample.isRecycled) {
-            val save=canvas.save();canvas.clipPath(path)
-            paint.shader=null;paint.isFilterBitmap=true;paint.alpha=drawAlpha
-            canvas.drawBitmap(sample,null,rect,paint);canvas.restoreToCount(save)
+        if (rect.isEmpty) return
+        val disabled=state.any { it==-android.R.attr.state_enabled } ||
+            state.isNotEmpty() && state.none { it==android.R.attr.state_enabled }
+        val color=when {
+            panel -> palette.elevatedBackground
+            disabled && prominent -> palette.disabledPrimary
+            disabled -> palette.disabledSecondary
+            prominent -> palette.accent
+            else -> palette.gray4
         }
-        paint.shader=f;paint.alpha=if(sample!=null) (drawAlpha*.66f).roundToInt() else drawAlpha
-        canvas.drawPath(path,paint)
-        if(glint!=null) { paint.shader=glint;paint.alpha=drawAlpha;canvas.drawPath(path,paint) }
-        if(state.any { it==android.R.attr.state_pressed }) {
-            paint.shader=null;paint.color=palette.press
-            paint.alpha=(Color.alpha(paint.color)*drawAlpha/255f).roundToInt()
-            canvas.drawPath(path,paint)
-        }
-        paint.style=Paint.Style.STROKE;paint.strokeWidth=edge;paint.shader=rim;paint.alpha=drawAlpha
-        canvas.drawPath(path,paint)
-        paint.shader=null;paint.style=Paint.Style.FILL
+        render(canvas,color)
+        if (!disabled && state.any { it==android.R.attr.state_pressed }) render(canvas,palette.press)
     }
+
     override fun isStateful()=true
     override fun onStateChange(state:IntArray):Boolean { invalidateSelf();return true }
     override fun setAlpha(alpha:Int) { drawAlpha=alpha.coerceIn(0,255);invalidateSelf() }
     override fun getAlpha()=drawAlpha
     override fun setColorFilter(colorFilter:ColorFilter?) { filter=colorFilter;invalidateSelf() }
-    @Suppress("DEPRECATION")
-    override fun getOpacity()=PixelFormat.TRANSLUCENT
+    @Suppress("DEPRECATION") override fun getOpacity()=PixelFormat.TRANSLUCENT
     override fun getOutline(outline:Outline) {
-        if(!bounds.isEmpty) { outline.setRoundRect(bounds,min(radius,min(bounds.width(),bounds.height())/2f))
-            outline.alpha=drawAlpha/255f }
+        if(!bounds.isEmpty) {
+            outline.setRoundRect(bounds,min(radius,min(bounds.width(),bounds.height())/2f))
+            outline.alpha=drawAlpha/255f
+        }
     }
 }

@@ -14,6 +14,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import ink.pengfei.douyin.ui.IconView;
+import ink.pengfei.douyin.ui.CouiTokens;
 import ink.pengfei.douyin.ui.Ui;
 import ink.pengfei.douyin.util.Store;
 
@@ -28,9 +29,9 @@ public final class AppDialog {
         Dialog d = new Dialog(host);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout panel = Ui.column(host);
-        Ui.padding(panel, 20, 22, 20, 18);
-        panel.setBackground(Ui.sheet(host, false));
-        panel.addView(Ui.text(host, title, 22, Ui.TEXT, true), Ui.lp(-1, -2));
+        Ui.padding(panel, 24, 24, 24, 24);
+        panel.setBackground(Ui.dialogSurface(host));
+        panel.addView(Ui.text(host, title, 20, Ui.TEXT, true), Ui.lp(-1, -2));
         if (message != null && !message.isEmpty()) {
             TextView body = Ui.text(host, message, 15, Ui.TEXT_2, false);
             LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
@@ -45,7 +46,7 @@ public final class AppDialog {
         TextView cancel = Ui.action(host, "取消", -1, false);
         cancel.setOnClickListener(v -> d.dismiss());
         actions.addView(cancel, Ui.lp(0, Ui.dp(host, 48), 1f));
-        TextView ok = Ui.action(host, action, -1, false);
+        TextView ok = Ui.action(host, action, -1, true);
         ok.setOnClickListener(v -> { d.dismiss(); accept.run(); });
         LinearLayout.LayoutParams op = Ui.lp(0, Ui.dp(host, 48), 1f);
         op.leftMargin = Ui.dp(host, 8);
@@ -58,13 +59,17 @@ public final class AppDialog {
         Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            w.setLayout(Math.min(Ui.dp(host, 340),
-                    host.getResources().getDisplayMetrics().widthPixels - Ui.dp(host, 40)), -2);
+            sizeWindow(host,w);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            w.setDimAmount(.55f);
+            w.setDimAmount(Color.alpha(Ui.palette().mask)/255f);
         }
         cancel.requestFocus();
         return d;
+    }
+
+    private static void sizeWindow(Activity host, Window w) {
+        int available=Math.max(1,host.getResources().getDisplayMetrics().widthPixels-Ui.dp(host,32));
+        w.setLayout(Math.min(Ui.dp(host,CouiTokens.DIALOG_WIDTH),available),-2);
     }
 
     public interface Pick { void pick(int index); }
@@ -86,9 +91,9 @@ public final class AppDialog {
         Dialog d = new Dialog(host);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout panel = Ui.column(host);
-        Ui.padding(panel, 24, 22, 24, 18);
-        panel.setBackground(Ui.sheet(host, false));
-        panel.addView(Ui.text(host, title, 21, Ui.TEXT, true), Ui.lp(-1, -2));
+        Ui.padding(panel, 24, 24, 24, 24);
+        panel.setBackground(Ui.dialogSurface(host));
+        panel.addView(Ui.text(host, title, 20, Ui.TEXT, true), Ui.lp(-1, -2));
         if (hint != null && !hint.isEmpty()) {
             TextView h = Ui.text(host, hint, 13, Ui.TEXT_3, false);
             LinearLayout.LayoutParams hl = Ui.lp(-1, -2);
@@ -146,13 +151,9 @@ public final class AppDialog {
             list.addView(row, lp);
             if (n == wantFocus) focus = row;
         }
-        int maxH = Math.max(Ui.dp(host, 52), host.getResources().getDisplayMetrics().heightPixels - Ui.dp(host, 180));
+        int maxH = Math.max(Ui.dp(host, 52),Math.min(Ui.dp(host,480),
+                host.getResources().getDisplayMetrics().heightPixels - Ui.dp(host,180)));
         panel.addView(scroll, Ui.lp(-1, Math.min(maxH, Ui.dp(host, 16 + options.length * 54))));
-        TextView keyHint = Ui.text(host, "点击选项 · 返回或点击空白处关闭", 12, Ui.TEXT_4, false);
-        keyHint.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams khp = Ui.lp(-1, -2);
-        khp.topMargin = Ui.dp(host, 10);
-        panel.addView(keyHint, khp);
         d.setContentView(panel);
         Ui.popIn(panel);
         d.setCanceledOnTouchOutside(true);
@@ -167,10 +168,9 @@ public final class AppDialog {
         Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            w.setLayout(Math.min(Ui.dp(host, 380),
-                    host.getResources().getDisplayMetrics().widthPixels - Ui.dp(host, 48)), -2);
+            sizeWindow(host,w);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            w.setDimAmount(.55f);
+            w.setDimAmount(Color.alpha(Ui.palette().mask)/255f);
         }
         if (focus != null) focus.requestFocus();
         return d;
@@ -185,8 +185,8 @@ public final class AppDialog {
         final Dialog d = new Dialog(host);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout panel = Ui.column(host);
-        Ui.padding(panel, 26, 22, 26, 22);
-        panel.setBackground(Ui.sheet(host, false));
+        Ui.padding(panel, 24, 24, 24, 24);
+        panel.setBackground(Ui.dialogSurface(host));
         panel.addView(Ui.text(host, "进入指定直播间", 20, Ui.TEXT, true), Ui.lp(-1, -2));
 
         TextView hint = Ui.text(host, "输入抖音直播间号或 live.douyin.com 链接。",
@@ -197,17 +197,12 @@ public final class AppDialog {
 
         final EditText input = new EditText(host);
         input.setHint("直播间号或 live.douyin.com/xxxx");
-        input.setHintTextColor(Ui.TEXT_3);
-        input.setTextColor(Ui.TEXT);
-        Ui.applyTextPreset(input,17,false);
         input.setSingleLine(true);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
+        Ui.styleInput(input,false,true);
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO
                 | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        Ui.padding(input, 16, 12, 16, 12);
-        input.setBackground(Ui.roundStroke(host, Ui.SURFACE, 16, Ui.SEPARATOR, 1));
-        input.setOnFocusChangeListener((v, has) -> input.setBackground(
-                Ui.roundStroke(host, Ui.SURFACE, 16, has ? Ui.FOCUS_RING : Ui.SEPARATOR, 1)));
+        Ui.padding(input,16,12,16,12);
         LinearLayout.LayoutParams inpLp = Ui.lp(-1, -2);
         inpLp.topMargin = Ui.dp(host, 14);
         panel.addView(input, inpLp);
@@ -291,10 +286,9 @@ public final class AppDialog {
         Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            w.setLayout(Math.min(Ui.dp(host, 520),
-                    host.getResources().getDisplayMetrics().widthPixels - Ui.dp(host, 48)), -2);
+            sizeWindow(host,w);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            w.setDimAmount(.55f);
+            w.setDimAmount(Color.alpha(Ui.palette().mask)/255f);
         }
         input.requestFocus();
         return d;

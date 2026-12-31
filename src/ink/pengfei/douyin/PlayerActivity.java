@@ -92,6 +92,7 @@ public class PlayerActivity extends androidx.activity.ComponentActivity implemen
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Theme.prepareTheme(this);
         super.onCreate(savedInstanceState);
         if (!App.get().api().loggedIn()) {
             startActivity(new Intent(this, LoginActivity.class));

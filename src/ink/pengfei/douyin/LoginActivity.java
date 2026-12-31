@@ -161,6 +161,7 @@ public class LoginActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Theme.prepareTheme(this);
         super.onCreate(savedInstanceState);
         addAccountMode = getIntent().getBooleanExtra(EXTRA_ADD_ACCOUNT, false);
         if (!addAccountMode && App.get().api().loggedIn()) {
@@ -469,7 +470,7 @@ public class LoginActivity extends Activity {
             }
             return false;
         });
-        codeRow.addView(wrapField(mfaInput), Ui.lp(0, Ui.dp(this, 56), 1f));
+        codeRow.addView(wrapField(mfaInput), Ui.lp(0, Ui.dp(this, ink.pengfei.douyin.ui.CouiTokens.FIELD_HEIGHT), 1f));
 
         mfaResendBtn = Ui.text(this, "重新发送", 15, Ui.PRIMARY, true);
         mfaResendBtn.setGravity(Gravity.CENTER);
@@ -481,10 +482,10 @@ public class LoginActivity extends Activity {
             sendMfaCode();
         });
         paintResend();
-        LinearLayout.LayoutParams rbl = Ui.lp(Ui.dp(this, 94), Ui.dp(this, 56));
+        LinearLayout.LayoutParams rbl = Ui.lp(Ui.dp(this, 94), Ui.dp(this, ink.pengfei.douyin.ui.CouiTokens.FIELD_HEIGHT));
         rbl.leftMargin = Ui.dp(this, 10);
         codeRow.addView(mfaResendBtn, rbl);
-        LinearLayout.LayoutParams crl = Ui.lp(-1, Ui.dp(this, 56));
+        LinearLayout.LayoutParams crl = Ui.lp(-1, Ui.dp(this, ink.pengfei.douyin.ui.CouiTokens.FIELD_HEIGHT));
         crl.topMargin = Ui.dp(this, 14);
         box.addView(codeRow, crl);
 
@@ -533,10 +534,8 @@ public class LoginActivity extends Activity {
     private EditText buildNumericInput(String hint, int maxLen) {
         EditText e = new EditText(this);
         e.setHint(hint);
-        Ui.applyTextPreset(e,17,false);
-        e.setTextColor(Ui.TEXT);
-        e.setHintTextColor(Ui.TEXT_4);
         e.setInputType(InputType.TYPE_CLASS_NUMBER);
+        Ui.styleInput(e,false,false);
         e.setSingleLine(true);
         e.setBackground(null);
         e.setPadding(0, 0, 0, 0);
@@ -552,7 +551,7 @@ public class LoginActivity extends Activity {
     private View wrapField(EditText e) {
         LinearLayout row = Ui.row(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        Ui.padding(row, 18, 0, 18, 0);
+        Ui.padding(row, 16, 0, 16, 0);
         row.addView(e, Ui.lp(0, -1, 1f));
         paintField(row, false);
         e.setOnFocusChangeListener((v, f) -> paintField(row, f));
@@ -560,9 +559,7 @@ public class LoginActivity extends Activity {
     }
 
     private void paintField(View row, boolean focused) {
-        row.setBackground(focused
-                ? Ui.roundStroke(this, Ui.SURFACE_2, 16, Ui.FOCUS_RING, 1)
-                : Ui.round(this, Ui.FILL, 16));
+        row.setBackground(Ui.fieldBackground(this,focused,false));
     }
 
     private void paintResend() {
@@ -576,14 +573,14 @@ public class LoginActivity extends Activity {
                     : Ui.round(this, Ui.FILL, 16));
             mfaResendBtn.setTextColor(Ui.TEXT_3);
         } else {
-            mfaResendBtn.setBackground(focused ? Ui.pill(this, Ui.PRIMARY) : Ui.glass(this, 100, false, false));
+            mfaResendBtn.setBackground(Ui.actionBackground(this,false,focused,false));
             mfaResendBtn.setTextColor(focused ? Ui.ON_FOCUS : Ui.PRIMARY);
         }
     }
 
     private void paintConfirm(boolean focused) {
         if (mfaConfirmBtn == null) return;
-        mfaConfirmBtn.setBackground(focused ? Ui.pill(this, Ui.PRIMARY) : Ui.glass(this, 100, false, true));
+        mfaConfirmBtn.setBackground(Ui.actionBackground(this,true,focused,false));
         mfaConfirmBtn.setTextColor(focused ? Ui.ON_FOCUS : Ui.ON_ACCENT);
     }
 

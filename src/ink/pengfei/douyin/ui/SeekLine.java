@@ -29,9 +29,9 @@ public class SeekLine extends View {
         trackH = Ui.dp(c, 4);
         dotR = Ui.dp(c, 5);
         inset = dotR + Ui.dp(c, 12);
-        track.setColor(0x66FFFFFF);
-        fill.setColor(0xFFFFFFFF);
-        dot.setColor(0xFFFFFFFF);
+        track.setColor(CouiTokens.DARK.sliderBackground);
+        fill.setColor(CouiTokens.WHITE);
+        dot.setColor(CouiTokens.WHITE);
         setContentDescription("视频播放进度");
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }

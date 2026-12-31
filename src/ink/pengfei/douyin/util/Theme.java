@@ -19,8 +19,15 @@ public final class Theme {
     public static int line(Context c) { return ink.pengfei.douyin.ui.Ui.SEPARATOR; }
     public static int soft(Context c) { return ink.pengfei.douyin.ui.Ui.SURFACE_2; }
 
-    public static void applyWindow(Activity a) {
+    /** Apply before onCreate inflates framework controls; called again when appearance changes. */
+    public static void prepareTheme(Activity a) {
         ink.pengfei.douyin.ui.Ui.applyTheme(a);
+        a.setTheme(ink.pengfei.douyin.ui.Ui.dark()
+                ? ink.pengfei.douyin.R.style.AppTheme : ink.pengfei.douyin.R.style.AppThemeLight);
+    }
+
+    public static void applyWindow(Activity a) {
+        prepareTheme(a);
         Window w = a.getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         w.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);

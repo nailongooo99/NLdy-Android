@@ -1600,6 +1600,7 @@ public class FeedView extends FrameLayout {
         });
         commentDrawer = drawer;
         addView(drawer, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        if (curPage != null) drawer.setBackdropSource(curPage,curPage::getToolBackdropTexture);
         drawer.focusInitial();
     }
 

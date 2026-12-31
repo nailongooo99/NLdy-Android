@@ -5,6 +5,19 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">#FF000000</item>
         <item name="android:colorAccent">#FF1A8CFF</item>
+        <item name="android:colorControlActivated">#FF1A8CFF</item>
+        <item name="android:colorControlNormal">#8AFFFFFF</item>
+        <item name="android:colorControlHighlight">#401A8CFF</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <style name="AppThemeLight" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">#FFF0F1F2</item>
+        <item name="android:colorAccent">#FF0080FF</item>
+        <item name="android:colorControlActivated">#FF0080FF</item>
+        <item name="android:colorControlNormal">#8A000000</item>
+        <item name="android:colorControlHighlight">#260080FF</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
 </resources>

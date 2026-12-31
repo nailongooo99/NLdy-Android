@@ -89,18 +89,11 @@ public class SearchPage extends ShellPage {
 
         input = new EditText(c);
         input.setHint("搜索视频关键词");
-        input.setHintTextColor(Ui.TEXT_3);
-        input.setTextColor(Ui.TEXT);
-        Ui.applyTextPreset(input,17,false);
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT);
+        Ui.styleInput(input,true,true);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        input.setPadding(Ui.dp(c, 18), Ui.dp(c, 10), Ui.dp(c, 18), Ui.dp(c, 10));
-        input.setBackground(Ui.glass(c,100,false,false));
-        input.setOnFocusChangeListener((v, has) -> {
-            input.setBackground(has ? Ui.roundStroke(c,Ui.SURFACE,100,Ui.FOCUS_RING,1f)
-                    : Ui.glass(c,100,false,false));
-        });
+        Ui.padding(input,16,12,16,12);
         input.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH
                     || actionId == EditorInfo.IME_ACTION_DONE
@@ -112,7 +105,7 @@ public class SearchPage extends ShellPage {
             return false;
         });
 
-        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0, Ui.dp(c, 52), 1f);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0, Ui.dp(c, 62), 1f);
         bar.addView(input, ip);
 
         searchBtn = Ui.action(c, "搜索", IconView.SEARCH, true);
@@ -120,7 +113,7 @@ public class SearchPage extends ShellPage {
             hideIme();
             performSearch(input.getText().toString());
         });
-        bar.addView(searchBtn, Ui.margin(-2, Ui.dp(c, 52), Ui.dp(c, 8), 0, 0, 0));
+        bar.addView(searchBtn, Ui.margin(-2, Ui.dp(c, 62), Ui.dp(c, 8), 0, 0, 0));
 
         col.addView(bar, new LinearLayout.LayoutParams(-1, -2));
 

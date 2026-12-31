@@ -119,7 +119,7 @@ public class FollowPage extends ShellPage {
         if (!App.get().api().loggedIn()) {
             LinearLayout card = Ui.column(c);
             card.setGravity(Gravity.CENTER_HORIZONTAL);
-            card.setBackground(Ui.roundStroke(c, Ui.SURFACE, 26, Ui.SEPARATOR, 1));
+            card.setBackground(Ui.card(c,false));
             Ui.padding(card, 36, 36, 36, 36);
             card.addView(Ui.bold(c, "登录后查看关注直播与动态", 20, Ui.TEXT));
             TextView sub = Ui.text(c, "扫码登录抖音账号即可同步关注的开播主播与最新视频。", 13.5f, Ui.TEXT_3, false);

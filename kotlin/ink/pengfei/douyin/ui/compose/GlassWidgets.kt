@@ -56,9 +56,25 @@ internal fun GlassShape(radius: Dp): Shape = SquircleShape(radius)
 @Composable internal fun GlassText(text: String, size: Int, color: Color = Color.White,
                                   bold: Boolean = false, lines: Int = 1, modifier: Modifier = Modifier) {
     val preset=CouiTokens.text(size.toFloat(),bold)
-    Text(text, modifier, style = TextStyle(color = color, fontSize = preset.size.sp,
-        fontWeight = FontWeight(preset.weight), fontStyle = if(preset.italic) FontStyle.Italic else FontStyle.Normal, letterSpacing = preset.tracking.sp,
-        lineHeight = preset.lineHeight.sp), maxLines = lines, overflow = TextOverflow.Ellipsis)
+    val styles=COUITheme.textStyles
+    val style=when(preset.size) {
+        10 -> if(bold) styles.tag else styles.caption
+        12 -> if(bold) styles.buttonS else styles.bodyXS
+        13 -> styles.bodyS
+        14 -> if(bold) styles.buttonM else styles.bodyM
+        15 -> styles.bodyL
+        16 -> if(bold) styles.headlineXS else styles.bodyXL
+        18 -> styles.headlineS
+        20 -> styles.headlineM
+        24 -> styles.displayXS
+        28 -> styles.headlineL
+        32 -> styles.displayS
+        36 -> styles.displayM
+        48 -> styles.display
+        else -> styles.displayL
+    }
+    Text(text, modifier, style = style.copy(color=color,fontWeight=FontWeight(preset.weight)),
+        maxLines = lines, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable internal fun GlassIcon(type: Int, color: Int, modifier: Modifier = Modifier, filled: Boolean = false, size: Int = 22) {

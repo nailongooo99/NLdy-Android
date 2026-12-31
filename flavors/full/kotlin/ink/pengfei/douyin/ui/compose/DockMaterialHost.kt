@@ -1,5 +1,6 @@
 package ink.pengfei.douyin.ui.compose
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -89,7 +90,8 @@ internal fun ToolPopupMaterial(frame: ImageBitmap?, shape: Shape, content: @Comp
     Box(Modifier.fillMaxSize()) {
         if (enabled) Box(Modifier.matchParentSize().layerBackdrop(recording))
         Box(if (enabled) Modifier.fillMaxSize().couiMaterialBlur(recording,
-            MaterialBlurDefaults.popup(isDark=true),shape) else Modifier.fillMaxSize()) { content() }
+            MaterialBlurDefaults.popup(isDark=true),shape)
+            else Modifier.fillMaxSize().background(Color(ink.pengfei.douyin.ui.CouiTokens.DARK.elevatedBackground),shape)) { content() }
     }
 }
 
@@ -104,6 +106,26 @@ internal fun WatchPillMaterial(frame: ImageBitmap?, shape: Shape, content: @Comp
         if (enabled) Box(Modifier.matchParentSize().layerBackdrop(recording))
         Box(if (enabled) Modifier.fillMaxSize().couiViewBlur(
             backdrop=recording,style=ViewBlurDefaults.frameworkBottomBar(true),shape=shape)
-            else Modifier.fillMaxSize()) { content() }
+            else Modifier.fillMaxSize().background(Color(ink.pengfei.douyin.ui.CouiTokens.DARK.container),shape)) { content() }
+    }
+}
+
+/** Original BottomSheet material preset, separate from a toolbar's ViewBlur. */
+@Composable
+internal fun NativePanelMaterial(frame: ImageBitmap?, shape: Shape, sheet: Boolean) {
+    val fallback = Color(ink.pengfei.douyin.ui.CouiTokens.DARK.elevatedBackground)
+    val recording = rememberLayerBackdrop(backgroundColor = Color.Black, onDraw = {
+        frame?.let { drawImage(it,dstSize=IntSize(size.width.roundToInt().coerceAtLeast(1),
+            size.height.roundToInt().coerceAtLeast(1))) }
+    })
+    val enabled = frame != null && isRuntimeShaderSupported()
+    Box(Modifier.fillMaxSize()) {
+        if (enabled) {
+            Box(Modifier.matchParentSize().layerBackdrop(recording))
+            Box(if (sheet) Modifier.matchParentSize().couiMaterialBlur(recording,
+                MaterialBlurDefaults.bottomSheet(isDark=true),shape)
+                else Modifier.matchParentSize().couiViewBlur(recording,
+                    style=ViewBlurDefaults.frameworkBottomBar(true),shape=shape))
+        } else Box(Modifier.matchParentSize().background(fallback,shape))
     }
 }

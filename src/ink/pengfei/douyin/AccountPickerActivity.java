@@ -54,6 +54,7 @@ public class AccountPickerActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Theme.prepareTheme(this);
         super.onCreate(savedInstanceState);
         coldStart = getIntent().getBooleanExtra(EXTRA_COLD_START, true);
         Theme.applyWindow(this);

@@ -57,6 +57,8 @@ public class CommentDrawerView extends FrameLayout {
     private final Aweme aweme;
     private final Listener listener;
     private final LinearLayout panel;
+    private final FrameLayout panelHost;
+    private final ink.pengfei.douyin.ui.compose.NativeMaterialLayer material;
     private final TextView titleView;
     private final FocusScrollView scroll;
     private final LinearLayout threadsBox;
@@ -124,35 +126,38 @@ public class CommentDrawerView extends FrameLayout {
         panel.setFocusable(true);
         panel.setFocusableInTouchMode(true);
         if (android.os.Build.VERSION.SDK_INT >= 26) panel.setDefaultFocusHighlightEnabled(false);
-        panel.setBackground(Ui.sheet(c, true));
-        panel.setElevation(Ui.dp(c, 16));
+        panelHost=new FrameLayout(c);
+        panelHost.setElevation(Ui.dp(c,16));
+        material=new ink.pengfei.douyin.ui.compose.NativeMaterialLayer(c,true);
+        panelHost.addView(material,new FrameLayout.LayoutParams(-1,-1));
+        panelHost.addView(panel,new FrameLayout.LayoutParams(-1,-1));
 
         // 窄屏采用底部 Sheet；单独的拖拽柄不抢占评论列表滑动。
         FrameLayout handle = new FrameLayout(c);
         View grip = new View(c);
-        grip.setBackground(Ui.pill(c, 0x70FFFFFF));
+        grip.setBackground(Ui.pill(c, CouiTokens.DARK.dragHandle));
         handle.addView(grip, new FrameLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 4), Gravity.CENTER));
         handle.setContentDescription("下拉关闭评论");
         handle.setOnTouchListener((v, e) -> {
             if (sideSheet || closing) return false;
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
-                    panel.animate().cancel();
+                    panelHost.animate().cancel();
                     handleStart = e.getRawY();
                     handleDistance = 0f;
                     return true;
                 case android.view.MotionEvent.ACTION_MOVE:
-                    if (e.getPointerCount() != 1) { handleDistance=0; panel.setTranslationY(0f); return true; }
+                    if (e.getPointerCount() != 1) { handleDistance=0; panelHost.setTranslationY(0f); return true; }
                     handleDistance = Math.max(0f, e.getRawY() - handleStart);
-                    panel.setTranslationY(handleDistance);
+                    panelHost.setTranslationY(handleDistance);
                     return true;
                 case android.view.MotionEvent.ACTION_UP:
                     if (handleDistance > Ui.dp(c, 72)) dismiss();
-                    else panel.animate().translationY(0f).setDuration(220).setInterpolator(Ui.ease()).start();
+                    else panelHost.animate().translationY(0f).setDuration(220).setInterpolator(Ui.ease()).start();
                     v.performClick();
                     return true;
                 case android.view.MotionEvent.ACTION_CANCEL:
-                    panel.animate().translationY(0f).setDuration(180).setInterpolator(Ui.ease()).start();
+                    panelHost.animate().translationY(0f).setDuration(180).setInterpolator(Ui.ease()).start();
                     return true;
                 default: return true;
             }
@@ -207,12 +212,12 @@ public class CommentDrawerView extends FrameLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LayoutParams pp = sheetParams(dm.widthPixels, dm.heightPixels);
-        addView(panel, pp);
+        addView(panelHost, pp);
         setAlpha(0f);
-        if (sideSheet) panel.setTranslationX(pp.width * .45f);
-        else panel.setTranslationY(pp.height * .45f);
+        if (sideSheet) panelHost.setTranslationX(pp.width * .45f);
+        else panelHost.setTranslationY(pp.height * .45f);
         animate().alpha(1f).setDuration(220).setInterpolator(Ui.ease()).start();
-        panel.animate().translationX(0f).translationY(0f).setDuration(290).setInterpolator(Ui.ease()).start();
+        panelHost.animate().translationX(0f).translationY(0f).setDuration(290).setInterpolator(Ui.ease()).start();
 
         panel.requestFocus();
         loadFirstPage();
@@ -233,11 +238,15 @@ public class CommentDrawerView extends FrameLayout {
         super.onSizeChanged(w,h,oldw,oldh);
         if (w > 0 && h > 0 && !closing) {
             LayoutParams params=sheetParams(w,h);
-            panel.setLayoutParams(params);
+            panelHost.setLayoutParams(params);
             int gap=Ui.dp(getContext(),8);
             if(listener!=null) listener.onViewportChanged(sideSheet?Math.max(1,w-params.width-gap):w,
                     sideSheet?h:Math.max(1,h-params.height-gap));
         }
+    }
+
+    public void setBackdropSource(View source, ink.pengfei.douyin.ui.compose.GlassDockView.LiveTextureSource live) {
+        material.setBackdropSource(source,live);
     }
 
     public void refreshPostHeader() { postHeader.bind(aweme); }
@@ -249,9 +258,9 @@ public class CommentDrawerView extends FrameLayout {
         closing = true;
         requestGen++;
         animate().cancel();
-        panel.animate().cancel();
+        panelHost.animate().cancel();
         animate().alpha(0f).setDuration(160).setInterpolator(Ui.ease()).start();
-        panel.animate().translationX(sideSheet ? panel.getWidth() : 0f)
+        panelHost.animate().translationX(sideSheet ? panel.getWidth() : 0f)
                 .translationY(sideSheet ? 0f : panel.getHeight()).setDuration(220)
                 .setInterpolator(Ui.ease())
                 .withEndAction(this::detachSelf)
@@ -263,7 +272,7 @@ public class CommentDrawerView extends FrameLayout {
         closing = true;
         requestGen++;
         animate().cancel();
-        panel.animate().cancel();
+        panelHost.animate().cancel();
         detachSelf();
     }
 

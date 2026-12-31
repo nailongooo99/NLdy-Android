@@ -73,14 +73,19 @@ public final class IconDrawable extends Drawable {
         canvas.translate(b.left + (b.width() - size) / 2f, b.top + (b.height() - size) / 2f);
         float scale = size / 24f;
         canvas.scale(scale, scale);
-        float[] off = optical(type);
-        canvas.translate(off[0], off[1]);
         paint.setColor(color);
         if (shadowRadius > 0f && scale > 0f) {
             paint.setShadowLayer(shadowRadius / scale, 0f, shadowDy / scale, shadowColor);
         } else {
             paint.setShadowLayer(0f, 0f, 0f, 0);
         }
+        // Direct COUI vector path where the library has an equivalent semantic icon.
+        if (CouiGlyphs.draw(type,filled,canvas,paint,color)) {
+            canvas.restoreToCount(save);
+            return;
+        }
+        float[] off=optical(type);
+        canvas.translate(off[0],off[1]);
         paint.setStrokeWidth(STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeJoin(Paint.Join.ROUND);

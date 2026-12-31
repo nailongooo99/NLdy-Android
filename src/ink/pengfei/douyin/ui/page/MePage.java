@@ -205,7 +205,7 @@ public class MePage extends ShellPage {
         // 1. 顶部无框轻量化个人资料区（直接融入深色背景，不用卡片壳）
         LinearLayout header = Ui.column(c);
         header.setGravity(Gravity.CENTER_HORIZONTAL);
-        header.setBackground(Ui.round(c, Ui.SURFACE, 26));
+        header.setBackground(Ui.card(c,false));
         header.setClipChildren(false);
         Ui.padding(header, 16, 20, 16, 16);
 

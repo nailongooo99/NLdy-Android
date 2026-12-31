@@ -1,6 +1,11 @@
 package ink.pengfei.douyin.ui;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.widget.EditText;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -49,12 +54,12 @@ public final class Ui {
         BG=GROUPED_BG=p.groupedBackground;
         SURFACE=ELEVATED=p.elevatedBackground;
         SURFACE_2=p.gray5; SURFACE_3=p.gray4;
-        FILL=FILL_2=p.segmentedBackground; TINT_PRIMARY=light?0x260080FF:0x401A8CFF;
+        FILL=FILL_2=p.secondaryVariant; TINT_PRIMARY=p.selection;
         SEPARATOR=p.separator;
         PRIMARY=TEXT=p.content;
-        PRIMARY_DIM=TEXT_2=TEXT_3=TEXT_4=p.secondary;
+        PRIMARY_DIM=TEXT_2=TEXT_3=p.secondary; TEXT_4=p.tertiary;
         ACCENT=p.accent;
-        ACCENT_TEXT=light?0xFF0080FF:0xFF5C9DFF;
+        ACCENT_TEXT=p.primaryText;
         ON_ACCENT=CouiTokens.WHITE;
         // Expired credentials are destructive/status information, not a separate gold theme.
         GOLD=ACCENT_TEXT;
@@ -160,6 +165,62 @@ public final class Ui {
         return new CouiSolidDrawable(c, color, CouiTokens.corner(radiusDp), strokeColor, strokeDp);
     }
 
+    /** COUI card-list outline: 24dp at normal smoothing weight 2.5. */
+    public static Drawable card(Context c, boolean focused) {
+        CouiTokens.Palette p=palette();
+        Drawable pressed=new CouiSolidDrawable(c,p.cardPressed,CouiTokens.CARD_RADIUS,0,0,2.5f);
+        Drawable focus=new CouiSolidDrawable(c,p.card,CouiTokens.CARD_RADIUS,p.focusOutline,1f,2.5f);
+        // Each selector owns its drawables (no shared mutable Drawable instances).
+        StateListDrawable states=new StateListDrawable();
+        if (focused) states.addState(new int[]{android.R.attr.state_pressed},
+                new CouiSolidDrawable(c,p.cardPressed,CouiTokens.CARD_RADIUS,p.focusOutline,1f,2.5f));
+        else states.addState(new int[]{android.R.attr.state_pressed},pressed);
+        states.addState(new int[]{},focused?focus:new CouiSolidDrawable(c,p.card,CouiTokens.CARD_RADIUS,0,0,2.5f));
+        return states;
+    }
+
+    /** WindowDialog fallback uses the opaque surface and Large.Weight (3), not faux glass. */
+    public static Drawable dialogSurface(Context c) {
+        return new CouiSolidDrawable(c,palette().elevatedBackground,CouiTokens.DIALOG_RADIUS,0,0,3f);
+    }
+
+    /** COUI TextField rect geometry and disabled/focused/normal stroke. */
+    public static Drawable fieldBackground(Context c, boolean focused, boolean capsule) {
+        CouiTokens.Palette p=palette();
+        float radius=capsule?100:CouiTokens.FIELD_RADIUS;
+        StateListDrawable d=new StateListDrawable();
+        d.addState(new int[]{-android.R.attr.state_enabled},roundStroke(c,p.elevatedBackground,radius,p.fieldDisabled,.33f));
+        d.addState(new int[]{android.R.attr.state_focused},roundStroke(c,p.elevatedBackground,radius,p.accent,1f));
+        d.addState(new int[]{},roundStroke(c,p.elevatedBackground,radius,focused?p.accent:p.separator,focused?1f:.33f));
+        return d;
+    }
+
+    /** Keep the platform IME, editable text, filters and selection; style only the View. */
+    public static void styleInput(EditText e, boolean capsule, boolean standalone) {
+        CouiTokens.Palette p=palette();
+        applyTextPreset(e,16,false);
+        e.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},
+                new int[]{p.hint,p.content}));
+        e.setHintTextColor(p.secondary);
+        e.setHighlightColor(p.selection);
+        if (standalone) {
+            e.setBackground(fieldBackground(e.getContext(),false,capsule));
+            e.setMinHeight(dp(e,CouiTokens.FIELD_HEIGHT));
+            padding(e,16,12,16,12);
+        }
+    }
+
+    public static Drawable actionBackground(Context c, boolean primary, boolean focused, boolean video) {
+        CouiTokens.Palette p=CouiTokens.palette(video||dark());
+        int base=focused?(video?CouiTokens.WHITE:p.accent):primary?p.accent:p.gray4;
+        int disabled=primary?p.disabledPrimary:p.disabledSecondary;
+        StateListDrawable d=new StateListDrawable();
+        d.addState(new int[]{-android.R.attr.state_enabled},pill(c,disabled));
+        d.addState(new int[]{android.R.attr.state_pressed},new LayerDrawable(new Drawable[]{pill(c,base),pill(c,p.press)}));
+        d.addState(new int[]{},pill(c,base));
+        return d;
+    }
+
     public static android.graphics.drawable.Drawable focusRing(Context c, boolean hot) {
         return roundStroke(c, hot ? SURFACE_2 : Color.TRANSPARENT, CouiTokens.COMPACT_RADIUS,
                 hot ? FOCUS_RING : Color.TRANSPARENT, 1f);
@@ -254,6 +315,14 @@ public final class Ui {
             super.setCompoundDrawables(left, top, right, bottom);
             tintIcons(this, getCurrentTextColor());
         }
+        @Override protected void drawableStateChanged() {
+            super.drawableStateChanged();
+            tintIcons(this,getCurrentTextColor());
+        }
+        @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(info);
+            info.setClassName("android.widget.Button");
+        }
         @Override protected void onDraw(android.graphics.Canvas canvas) {
             android.graphics.drawable.Drawable[] d = getCompoundDrawables();
             if (centerGroup && d[0] != null && getText() != null) {
@@ -282,11 +351,13 @@ public final class Ui {
     public static void buttonState(TextView view, boolean focused, boolean selected) {
         Context c = view.getContext();
         if (focused || view.getScaleX() != 1f) focus(view);
-        view.setBackground(focused ? pill(c, FOCUS_FILL) : glass(c, 100, false, selected));
+        view.setBackground(actionBackground(c,selected,focused,false));
         int foreground = focused ? ON_FOCUS : selected ? ON_ACCENT : TEXT;
-        view.setTextColor(foreground);
-        tintIcons(view, foreground);
-        view.setTypeface(Typeface.create(focused || selected ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+        CouiTokens.Palette p=palette();
+        view.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},
+                new int[]{selected?p.disabledOnPrimary:p.disabledOnSecondary,foreground}));
+        tintIcons(view,view.getCurrentTextColor());
+        view.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
     }
 
     /** 可选中块的统一画法：静止=淡底正文色；选中=品牌淡底+品牌粗体；聚焦=实心高亮+反色粗体。 */
@@ -302,13 +373,14 @@ public final class Ui {
     public static TextView action(Context c, String label, int type, boolean primary) {
         TextView view = new ActionText(c);
         view.setText(label);
-        applyTextPreset(view,primary?17:15,primary);
+        applyTextPreset(view,16,true);
         view.setSingleLine(true);
         view.setEllipsize(TextUtils.TruncateAt.END);
         view.setGravity(Gravity.CENTER);
         view.setFocusable(true);
-        view.setMinHeight(dp(c, GlassMaterial.CONTROL_HEIGHT));
-        padding(view, 16, 0, 16, 0);
+        view.setMinHeight(dp(c, CouiTokens.BUTTON_HEIGHT));
+        if (android.os.Build.VERSION.SDK_INT>=26) view.setDefaultFocusHighlightEnabled(false);
+        padding(view, CouiTokens.BUTTON_PADDING, 0, CouiTokens.BUTTON_PADDING, 0);
         if (type >= 0) icon(view, type, TEXT, 18);
         else view.setCompoundDrawables(null, null, null, null);
         buttonState(view, false, primary);
@@ -524,7 +596,7 @@ public final class Ui {
 
     public static android.widget.ProgressBar progress(Context c, int color) {
         android.widget.ProgressBar bar=new android.widget.ProgressBar(c);
-        bar.setIndeterminateDrawable(new CouiProgressDrawable(color));
+        bar.setIndeterminateDrawable(new CouiProgressDrawable(color,c.getResources().getDisplayMetrics().density));
         bar.setIndeterminate(true);
         bar.setContentDescription("加载中");
         return bar;
@@ -703,7 +775,7 @@ public final class Ui {
                     label.setTextColor(accent);
                     label.setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
                 } else {
-                    iconBadge.setBackground(glass(c, 100, true, false));
+                    iconBadge.setBackground(actionBackground(c,false,false,true));
                     icon.setColor(0xF5FFFFFF);
                     label.setTextColor(0xEBFFFFFF);
                     label.setTypeface(Typeface.defaultFromStyle(Typeface.NORMAL));
@@ -758,7 +830,7 @@ public final class Ui {
             tintIcons(button, 0xFF000000);
             button.setTypeface(Typeface.defaultFromStyle(Typeface.BOLD));
         } else {
-            button.setBackground(glass(c, 100, true, active));
+            button.setBackground(actionBackground(c,active,false,true));
             int fg = active ? 0xFFFFFFFF : 0xFFFFFFFF;
             button.setTextColor(fg);
             tintIcons(button, fg);
@@ -769,9 +841,7 @@ public final class Ui {
     public static void overlayCircleState(android.widget.FrameLayout button, boolean focused) {
         Context c = button.getContext();
         focus(button);
-        button.setBackground(focused
-                ? pill(c, 0xFFFFFFFF)
-                : glass(c, 100, true, false));
+        button.setBackground(actionBackground(c,false,focused,true));
         Object tag = button.getTag();
         if (tag instanceof IconView) {
             ((IconView) tag).setColor(focused ? 0xFF000000 : 0xFFFFFFFF);

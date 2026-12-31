@@ -16,6 +16,14 @@ NLdy 是基于 Kotlin / Jetpack Compose 与 AndroidX Media3（保留既有 Java 
 - 「我的」分区使用 COUI 原版 `ChipTabRow`；关注、搜索、我的采用固定标题渐进模糊顶栏；播放胶囊和工具面板接入 COUI 原版底栏和弹窗材质预设。
 - 新增网格宽度、持久化列数以及手势/控件显示的 JVM 回归测试。测试边界详见 [2.0.7 验证记录](docs/RELEASE_2.0.7.md)。
 
+## 本次 COUI 2.3.0 UI 一致性完善
+
+- 保留原项目版本号 2.0.7 / 2007、包名、账户数据格式、接口、播放器逻辑和原 GitHub Actions 签名发行方案。
+- 统一旧 View 的 COUI 语义色、字号/行高、按钮按压/禁用/聚焦、搜索/验证码/弹窗输入框、原生框架深浅主题、卡片与弹窗轮廓。
+- 常用图标直接使用上传库的单色矢量路径；上游没有匹配图形的业务图标保持原语义。
+- 完整材质版增加直播控制组以及评论详情面板的上游 COUI 背景接入；旧设备及后台无法安全捕获时使用原库实色语义回退，不再伪造渐变玻璃边缘。
+- 扩展 JVM token 测试和 CI 静态材质接线检查。实际验证范围见 [本次 UI 验证记录](docs/COUI_UI_AUDIT.md)。当前工作环境缺少 Android SDK，不能声称 APK 已编译、R8 已执行或真机已验收。
+
 ## UI 重构（COUI 2.3.0）
 
 本次以用户上传的 COUI 2.3.0 源码为唯一视觉规范，直接集成上游 Apache-2.0 库（COUI UI、icons、preference；完整材质版额外集成 blur）。五项悬浮导航采用真实 `FloatingNavigationBar` / `FloatingNavigationBarItem`，使用原版 56dp 胶囊、图标、触摸动效、边缘光影与材质混合；不再使用 Glasmio 自绘选中透镜。保持推荐视频播放时隐藏底栏及原有频道切换逻辑。

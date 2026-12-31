@@ -36,7 +36,7 @@ class WatchToolPanel(context: Context, private val labels:Array<String>, private
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent { CouiVideoTheme {
                 val shape=GlassShape(CouiTokens.REGULAR_RADIUS.dp)
-                Box(Modifier.fillMaxSize().clip(shape).background(ListPopupDefaults.backgroundColor())) {
+                Box(Modifier.fillMaxSize().clip(shape)) {
                     ToolPopupMaterial(frame,shape) { Panel() }
                 }
             } }

@@ -20,7 +20,7 @@ import ink.pengfei.douyin.util.Theme;
 import java.util.Collections;
 
 /** Plays the selected room and returns to its entry point on Back. */
-public class LiveRoomActivity extends Activity implements LiveFeedView.Host {
+public class LiveRoomActivity extends androidx.activity.ComponentActivity implements LiveFeedView.Host {
     private static final String ROOM = "room";
     private static final String WEB_RID = "webRid";
     private LiveFeedView player;
@@ -38,6 +38,7 @@ public class LiveRoomActivity extends Activity implements LiveFeedView.Host {
     }
 
     @Override protected void onCreate(Bundle state) {
+        Theme.prepareTheme(this);
         super.onCreate(state);
         Theme.applyWindow(this);
         FrameLayout root = new FrameLayout(this);

@@ -128,3 +128,24 @@ assert 'test_grid_layout.sh' in workflow
 assert 'versionCode = (System.getenv(\'NLDY_VERSION_CODE\') ?: \'2007\')' in gradle
 assert "NLDY_VERSION_NAME:-2.0.7" in build
 print('PASS: NLdy 2.0.7 ownership, gesture, COUI materials, responsive grid and version wiring.')
+
+# COUI-only native surface roles and actual full/compat separation.
+assert all(x in ui for x in ('actionBackground(', 'fieldBackground(', 'styleInput(', 'dialogSurface(', 'StateListDrawable'))
+assert 'new CouiSolidDrawable(c,p.card,CouiTokens.CARD_RADIUS,0,0,2.5f)' in ui
+assert 'new CouiSolidDrawable(c,palette().elevatedBackground,CouiTokens.DIALOG_RADIUS,0,0,3f)' in ui
+glyphs=(root/'src/ink/pengfei/douyin/ui/CouiGlyphs.java').read_text()
+assert 'SPDX-License-Identifier: Apache-2.0' in glyphs and 'PathParser.createPathFromPathData' in glyphs
+assert glyphs.count('private static final Glyph ')>=20
+assert 'CouiGlyphs.draw(type,filled,canvas,paint,color)' in (root/'src/ink/pengfei/douyin/ui/IconDrawable.java').read_text()
+native=(root/'kotlin/ink/pengfei/douyin/ui/compose/NativeMaterialLayer.kt').read_text()
+assert 'if (COUI_BLUR_INCLUDED) DockGlassBackdrop' in native and 'NativePanelMaterial(frame' in native
+assert 'MaterialBlurDefaults.bottomSheet(isDark=true)' in full and 'NativePanelMaterial' in compat
+assert all(x in backdrop for x in ('if ((ancestor as? View) === page) return false','if (!drewPage && !drewVideo)','else if (hasFrame) clearFrame()'))
+for name in ('CommentDrawerView','LivePageView'):
+    assert 'NativeMaterialLayer' in (root/f'src/ink/pengfei/douyin/ui/{name}.java').read_text()
+assert 'drawer.setBackdropSource(curPage,curPage::getToolBackdropTexture)' in feed
+fallback=(root/'kotlin/ink/pengfei/douyin/ui/GlassMaterial.kt').read_text()
+assert 'LinearGradient' not in fallback and 'setFrameSample' not in fallback
+assert 'TextButton(' in (root/'kotlin/ink/pengfei/douyin/ui/compose/WatchDetailHeader.kt').read_text()
+assert 'AppThemeLight' in (root/'res/values/styles.xml').read_text()
+print('PASS: COUI native semantic controls, source vector paths, full live/sheet materials, solid compatibility fallback and theme roles.')

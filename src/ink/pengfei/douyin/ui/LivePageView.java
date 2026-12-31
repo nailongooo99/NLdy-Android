@@ -298,7 +298,25 @@ public class LivePageView extends FrameLayout {
         LinearLayout controls = Ui.row(c);
         controls.setGravity(Gravity.CENTER_VERTICAL);
         controls.setClipChildren(false);
-        controls.setBackground(Ui.glass(c, 100, true, false));
+        // Background and native buttons are siblings; no recursive capture or touch interception.
+        FrameLayout controlsHost=new FrameLayout(c) {
+            @Override protected void onMeasure(int ws,int hs) {
+                // Size from content, not the MATCH_PARENT optical layer (HorizontalScrollView
+                // measures its child with an unconstrained width).
+                if(getChildCount()!=2) { super.onMeasure(ws,hs); return; }
+                View content=getChildAt(1);
+                measureChild(content,ws,hs);
+                setMeasuredDimension(resolveSize(content.getMeasuredWidth(),ws),
+                        resolveSize(content.getMeasuredHeight(),hs));
+                getChildAt(0).measure(MeasureSpec.makeMeasureSpec(getMeasuredWidth(),MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(getMeasuredHeight(),MeasureSpec.EXACTLY));
+            }
+        };
+        ink.pengfei.douyin.ui.compose.NativeMaterialLayer material=
+                new ink.pengfei.douyin.ui.compose.NativeMaterialLayer(c,false);
+        controlsHost.addView(material,new FrameLayout.LayoutParams(-1,-1));
+        controlsHost.addView(controls,new FrameLayout.LayoutParams(-2,-2));
+        material.setBackdropSource(surface,this::getDockBackdropTexture);
         Ui.padding(controls, 6, 4, 6, 4);
         followButton = liveButton(controls, "关注", "关注主播", IconView.PLUS, () -> actions.onFollow());
         liveButton(controls, "指定房间", "进入指定直播间", IconView.LOCATE, () -> actions.onOpenRoom());
@@ -310,7 +328,7 @@ public class LivePageView extends FrameLayout {
                 });
         android.widget.HorizontalScrollView controlsScroll = new android.widget.HorizontalScrollView(c);
         controlsScroll.setHorizontalScrollBarEnabled(false);
-        controlsScroll.addView(controls, new android.widget.HorizontalScrollView.LayoutParams(-2, -2));
+        controlsScroll.addView(controlsHost, new android.widget.HorizontalScrollView.LayoutParams(-2, -2));
         info.addView(controlsScroll, Ui.margin(-1, -2, 0, Ui.dp(c, 8), 0, 0));
 
         LayoutParams ip = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);

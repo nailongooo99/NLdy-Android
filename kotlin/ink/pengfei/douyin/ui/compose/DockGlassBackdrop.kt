@@ -48,13 +48,16 @@ internal class DockGlassBackdrop(
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val destination = RectF()
 
-    private val preDraw = ViewTreeObserver.OnPreDrawListener { scheduleCapture(); true }
+    private val preDraw = ViewTreeObserver.OnPreDrawListener {
+        if (canSample()) scheduleCapture() else if (hasFrame) clearFrame()
+        true
+    }
     private val captureTask = Runnable {
         queued = false
         if (canSample()) {
             captureNow()
             if (liveSource != null) scheduleCapture()
-        }
+        } else if (hasFrame) clearFrame()
     }
     init {
         isClickable = false
@@ -101,6 +104,12 @@ internal class DockGlassBackdrop(
     }
     private fun canSample(): Boolean {
         val page = source ?: return false
+        // Reject ancestors: drawing a page that contains this view can recursively capture it.
+        var ancestor: android.view.ViewParent? = parent
+        while (ancestor != null) {
+            if ((ancestor as? View) === page) return false
+            ancestor = ancestor.parent
+        }
         return Build.VERSION.SDK_INT >= 33 && active && !capturing &&
             isAttachedToWindow && isShown && windowVisibility == VISIBLE &&
             width > 0 && height > 0 && page.isAttachedToWindow && page.isShown &&
@@ -130,7 +139,7 @@ internal class DockGlassBackdrop(
         try {
             val p = ensureBuffers()
             val bitmap = buffer ?: return
-            bitmap.eraseColor(Ui.BG)
+            bitmap.eraseColor(if (liveSource != null) android.graphics.Color.BLACK else Ui.BG)
             getLocationInWindow(captureLocation)
             page.getLocationInWindow(sourceLocation)
             val canvas = Canvas(bitmap)
@@ -138,14 +147,29 @@ internal class DockGlassBackdrop(
             canvas.scale(p.scaleX,p.scaleY)
             canvas.translate((sourceLocation[0]-captureLocation[0]).toFloat(),
                 (sourceLocation[1]-captureLocation[1]).toFloat())
-            page.draw(canvas)
-            canvas.restoreToCount(saved)
-            drawLiveTexture(canvas,p)
+            var drewPage=false
+            try {
+                if (page !is android.view.TextureView) { page.draw(canvas); drewPage=true }
+            } catch (_: RuntimeException) {
+                // A hardware-only page may still have a readable TextureView.
+                bitmap.eraseColor(if (liveSource != null) android.graphics.Color.BLACK else Ui.BG)
+            } finally {
+                canvas.restoreToCount(saved)
+            }
+            val drewVideo=drawLiveTexture(canvas,p)
+            // A TextureView does not draw video pixels into a software Canvas.
+            if (!drewPage && !drewVideo) {
+                if (hasFrame) { hasFrame=false; onFrame(null) }
+                return
+            }
             bitmap.getPixels(pixels,0,p.width,0,0,p.width,p.height)
             if (hasFrame && Arrays.equals(pixels,previous)) return
             System.arraycopy(pixels,0,previous,0,pixels.size)
             // Immutable snapshot: never modify a bitmap retained by a GPU drawing layer.
-            val immutable = bitmap.copy(Bitmap.Config.ARGB_8888,false) ?: return
+            val immutable = bitmap.copy(Bitmap.Config.ARGB_8888,false) ?: run {
+                if (hasFrame) { hasFrame=false; onFrame(null) }
+                return
+            }
             onFrame(immutable.asImageBitmap())
             hasFrame = true
         } catch (_: RuntimeException) {
@@ -155,26 +179,27 @@ internal class DockGlassBackdrop(
             capturing = false
         }
     }
-    private fun drawLiveTexture(canvas: Canvas,p: DockCapturePolicy.Plan) {
-        val video = liveSource?.currentTexture() ?: return
+    private fun drawLiveTexture(canvas: Canvas,p: DockCapturePolicy.Plan): Boolean {
+        val video = liveSource?.currentTexture() ?: return false
         if (!video.isAvailable || !video.isShown || video.alpha < .98f ||
-            video.width <= 0 || video.height <= 0) return
+            video.width <= 0 || video.height <= 0) return false
         video.getLocationInWindow(textureLocation)
         val x = (textureLocation[0]-captureLocation[0]).toFloat()
         val y = (textureLocation[1]-captureLocation[1]).toFloat()
-        if (x+video.width<0 || x>width || y+video.height<0 || y>height) return
+        if (x+video.width<0 || x>width || y+video.height<0 || y>height) return false
         val limit = if (lowRam) 180f else 256f
         val scale = min(1f,limit/max(video.width,video.height))
         val w = max(1,(video.width*scale).roundToInt())
         val h = max(1,(video.height*scale).roundToInt())
         if (texture?.width != w || texture?.height != h)
             texture = Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
-        val target = texture ?: return
-        val image = try { video.getBitmap(target) } catch (_: RuntimeException) { null } ?: return
+        val target = texture ?: return false
+        val image = try { video.getBitmap(target) } catch (_: RuntimeException) { null } ?: return false
         val saved = canvas.save()
         canvas.scale(p.scaleX,p.scaleY)
         destination.set(x,y,x+video.width,y+video.height)
         canvas.drawBitmap(image,null,destination,paint)
         canvas.restoreToCount(saved)
+        return true
     }
 }
